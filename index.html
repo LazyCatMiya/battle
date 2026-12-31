@@ -684,8 +684,10 @@ const gestures={
 function pose(){
  const g=gestures[p.action],i=clamp(g.times.findIndex(v=>v>t-p.at)-1,0,5)
  const size=actorSize(g.sheet,i),scale=size/512
- const x=p.x-(p.rope?30*p.dir:0),y=473-p.h
- return {g,i,x,y:y+size*.914-g.feet[i]*scale,size,
+ const throwAge=unit((t-p.at)/.38)
+ const hop=!soft&&!isSoul()&&p.action==='q'?sin(PI*throwAge):0
+ const x=p.x-(p.rope?30*p.dir:0)-hop*8*p.dir,y=473-p.h-hop*18
+ return {g,i,x,base:y,y:y+size*.914-g.feet[i]*scale,size,
    sx:x+p.dir*(p.duck?46:(g.hand[0]-256)*scale),sy:y+(p.duck?-51:(g.hand[1]-g.feet[i])*scale)}
 }
 // The orb moves independently of the six drawings, in local sprite coordinates.
@@ -693,7 +695,7 @@ function windup(a){
  const u=clamp((t-p.at)/a.g.times[3],0,1),scale=a.size/512
  if(p.duck)return {x:a.x+p.dir*(28+18*u),y:473-p.h-42-9*u}
  const dx=99+63*u*u,dy=-244-83*sin(u*PI/2)
- return {x:a.x+p.dir*scale*dx,y:473-p.h+scale*dy}
+ return {x:a.x+p.dir*scale*dx,y:a.base+scale*dy}
 }
 function orbit(s){
  const u=Math.min(1,s.age/turn),a=2*PI*(u+s.i/3)
@@ -716,20 +718,135 @@ function firelight(s){
  oval(x,y,r,r,'#c277ff');oval(x,y,r*.73,r*.76,'#ffa8f1');oval(x,y+2,r*.46,r*.57,'#fffacb')
  C.restore()
 }
-function orb(x,y,r,trail){
+// Silk, edge light and deep ink follow the wardrobe order in outfits.
+const silk=[
+ ['#f68aca','#fff1c6','#982a80'],['#ff6539','#ffdf79','#ac1939'],
+ ['#65dcff','#dbffff','#3053ca'],['#ff536f','#ffdd8c','#a01150'],
+ ['#63e1c0','#fff8ba','#167990']
+]
+function gleam(x,y,r,c){
+ C.save();C.translate(x,y);C.fillStyle=c;C.beginPath();C.moveTo(0,-r)
+ for(let i=0;i<4;i++){
+   C.quadraticCurveTo(r*.13,-r*.13,r,0);C.rotate(PI/2)
+ }
+ C.fill();C.restore()
+}
+function petal(x,y,r,a,color){
+ C.save();C.translate(x,y);C.rotate(a);C.scale(r,r);C.fillStyle=color
+ C.beginPath();C.moveTo(0,0);C.bezierCurveTo(-.72,-.48,-.5,-1.32,0,-.96)
+ C.bezierCurveTo(.5,-1.32,.72,-.48,0,0);C.fill();C.restore()
+}
+function blossom(x,y,r,a,fill,light){
+ for(let j=0;j<5;j++)petal(x,y,r,a+j*PI*.4,fill)
+ oval(x,y,r*.32,r*.32,light)
+}
+function halo(x,y,r,color){
+ const g=C.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color+'ba');g.addColorStop(.45,color+'56');g.addColorStop(1,color+'00')
+ oval(x,y,r,r,g)
+}
+// One tapered brushstroke with a bright leading edge.
+function crescent(r,a,length,w,fill,edge){
+ C.save();C.rotate(a);C.beginPath();C.arc(0,0,r,0,length)
+ const m=length/2,mid=r/Math.cos(m)-w*2
+ C.quadraticCurveTo(mid*cos(m),mid*sin(m),r,0)
+ C.fillStyle=fill;C.fill();C.strokeStyle=edge;C.lineWidth=1.25
+ C.beginPath();C.arc(0,0,r,.04,length-.04);C.stroke();C.restore()
+}
+function orb(x,y,r,trail,apex=false){
  C.save()
- if(!soft){
- C.lineCap='round'
- for(let i=1;i<trail.length;i++){
- let a=trail[i-1],d=trail[i],k=i/trail.length
- C.lineWidth=1+12*k;C.strokeStyle='rgba(86,195,255,'+(.72*k)+')'
- C.beginPath();C.moveTo(a.x,a.y);C.lineTo(d.x,d.y);C.stroke()
+ const edge=apex?'#ffe8a1':'#a4fbff',phase=soft?0:t*3
+ if(!soft&&trail.length){
+   C.lineCap='round'
+   for(let i=1;i<trail.length;i++){
+     const a=trail[i-1],d=trail[i],k=i/trail.length
+     C.globalAlpha=k*.52;C.strokeStyle='#469dff';C.lineWidth=r*k
+     C.beginPath();C.moveTo(a.x,a.y);C.lineTo(d.x,d.y);C.stroke()
+     C.strokeStyle=edge;C.lineWidth=1+3*k;C.stroke()
+     if(i%3===1)gleam(a.x,a.y+sin(i*4+phase)*r*.7,4*k,edge)
+   }
+   C.globalAlpha=1
  }
- C.shadowColor='#5decff';C.shadowBlur=17
+ C.translate(x,y)
+ halo(0,0,r*2.15,apex?'#ffba54':'#4aeaff')
+ const g=C.createRadialGradient(-r*.33,-r*.45,1,0,0,r)
+ g.addColorStop(0,'#eeffff');g.addColorStop(.28,'#56e9ff');g.addColorStop(.64,'#2470e9')
+ g.addColorStop(.86,'#4934a9');g.addColorStop(1,'#8efbff')
+ oval(0,0,r+1,r+1,edge);oval(0,0,r,r,g)
+ C.save();C.rotate(phase)
+ for(let j=0;j<3;j++){
+   C.rotate(PI*2/3);C.beginPath();C.moveTo(0,-.22*r)
+   C.bezierCurveTo(.28*r,-r,.92*r,-.35*r,.62*r,.17*r)
+   C.quadraticCurveTo(.61*r,-.45*r,0,-.22*r)
+   C.fillStyle='#cfffffe0';C.fill()
  }
- oval(x,y,r,r,'#cbffff');oval(x,y,r*.87,r*.87,'#328bff');oval(x,y+r*.14,r*.67,r*.64,'#5553dc')
- oval(x-r*.32,y-r*.33,r*.27,r*.23,'#fff')
- box(x+2,y-r*.35,2,r,'#fff');box(x-r*.36,y+r*.13,r*.94,2,'#fff')
+ C.restore()
+ gleam(0,0,r*.52,'#ffffff')
+ oval(-r*.42,-r*.53,r*.21,r*.12,'#fff')
+ oval(r*.42,r*.50,r*.09,r*.09,'#a2ffff')
+ if(r>12){
+   C.rotate(-.5);C.scale(1,.43);C.strokeStyle=edge;C.lineWidth=2
+   C.beginPath();C.arc(0,0,r*1.42,-.7,PI+.7);C.stroke()
+   gleam(r*1.38,0,5,'#fff')
+ }
+ C.restore()
+}
+function spiritWard(y){
+ const flash=p.flash>t,age=t-p.at
+ if(!flash&&(p.action!=='w'||age>=foxRules.block))return
+ const perfect=flash||age<=perfectWindow(),[petals,light,ink]=silk[run.skin]
+ const outline=perfect?'#ffdf88':'#b6efff',stroke=perfect?'#fff7d2':'#e2ffff'
+ const fade=flash?unit((p.flash-t)/.23):1
+ const r=soft?99:flash?103+26*(1-fade):100-14*(1-unit(age/.08))**2
+ C.save();C.translate(p.x,y);C.globalAlpha=fade
+ const tint=C.createRadialGradient(0,0,r*.44,0,0,r)
+ tint.addColorStop(0,ink+'00');tint.addColorStop(.83,ink+'42');tint.addColorStop(1,petals+'66')
+ oval(0,0,r,r,tint)
+ C.strokeStyle=outline;C.lineWidth=1.5;C.beginPath();C.arc(0,0,r,0,2*PI);C.stroke()
+ C.rotate(soft?0:age*2.3)
+ for(let i=0;i<6;i++){
+   C.rotate(PI/3)
+   crescent(r-5,.09,.85,5,petals+'ca',stroke)
+   C.beginPath();C.moveTo(r-8,0);C.lineTo(r,-7);C.lineTo(r+9,0);C.lineTo(r,7);C.closePath()
+   C.fillStyle=ink;C.fill();C.strokeStyle=outline;C.lineWidth=1.5;C.stroke()
+   if(i%2)gleam(r,0,6,stroke)
+   else blossom(r,0,8,0,light,petals)
+   const d=r+5
+   for(let j=1;j<6;j++)oval(d*cos(j*PI/18),d*sin(j*PI/18),1.25,1.25,outline)
+   if(flash)gleam(r+17,0,12,light)
+ }
+ C.restore()
+}
+// The wake follows the distance actually travelled, including a dash into a wall.
+function flightWake(){
+ const f=p.flight
+ if(!f||soft||t>=f.at+.53)return
+ const age=t-f.at,u=unit(age/.32),fade=unit((.53-age)/.21)
+ const lead=f.from+(f.to-f.from)*u*(2-u)
+ const length=Math.min(314,abs(lead-f.from)+25)
+ const [rose,light]=silk[run.skin]
+ C.save();C.translate(lead,387-f.h);C.scale(f.dir,1)
+ C.globalAlpha=fade
+ halo(-35,-10,97,rose)
+ for(let i=-2;i<=2;i++){
+   const end=-length*(1-.064*abs(i)),dy=i*19
+   const swish=sin(age*13+i*.9)*23
+   const g=C.createLinearGradient(end,0,0,0)
+   g.addColorStop(0,rose+'00');g.addColorStop(.25,rose+'8c')
+   g.addColorStop(.74,rose);g.addColorStop(1,light)
+   C.beginPath();C.moveTo(end,dy+swish)
+   C.bezierCurveTo(end*.64,dy-swish,end*.42,dy*1.5-25,-6,dy*.45-8)
+   C.bezierCurveTo(end*.46,dy*1.5+3,end*.68,dy-swish,end,dy+swish)
+   C.fillStyle=g;C.fill()
+   C.lineWidth=1.4;C.strokeStyle=light+'ad';C.stroke()
+ }
+ for(let i=0;i<15;i++){
+   const z=(i*.618+age*.7)%1,x=-length*z,y=sin(i*13)*50-10+age*22
+   C.globalAlpha=fade*unit((1-z)*3)
+   if(i%3===0)gleam(x,y,4+i%7,light)
+   else if(run.skin===2)gleam(x,y,4+i%4,'#edffff')
+   else petal(x,y,6+i%5,age*8+i,i%2?light:rose)
+ }
  C.restore()
 }
 function release(){
@@ -766,7 +883,7 @@ function foxInput(k){
    p.until=t;p.queue=null
  }
  if(p.until>t){
-   if((p.until-t<.23||roam&&k==='r'&&p.action==='r')&&!(cd[k]>p.until))p.queue={k,end:p.until+.08}
+   if(p.until-t<.23&&!(cd[k]>p.until))p.queue={k,end:p.until+.08}
  }else cast(k)
 }
 function foxCast(k,dir){
@@ -796,9 +913,12 @@ function foxCast(k,dir){
  return true
 }
 function palmPoint(){
- const u=unit((t-p.at)/(p.chain===1?.115:.17))
- const reach=p.chain===1?32+48*u*u:16+80*u*u
- return {x:p.x+p.dir*reach,y:473-p.h-(p.chain===1?86+19*u:100+23*sin(u*PI))}
+ const first=p.chain===1,age=t-p.at,hitAt=first?.115:.17
+ const u=unit(age/hitAt),back=unit((age-hitAt)/(p.until-p.at-hitAt))
+ const ease=back*back*(3-2*back)
+ const reach=first?42+34*u*u-29*ease:47-49*sin(PI*u)+31*u-31*ease
+ const lift=first?94+17*u-16*ease:95-25*sin(PI*u)+16*u-16*ease
+ return {x:p.x+p.dir*reach,y:473-p.h-lift}
 }
 function palmStep(){
  if(isSoul()||!['palm','q'].includes(p.action))return
@@ -806,10 +926,10 @@ function palmStep(){
  const u=unit(age/(throwing?.24:first?.115:.17)),slide=p.step*u*(2-u)
  p.x=clamp(p.x+p.dir*(slide-p.slide),47-(roam?margin:0),913+(roam?margin:0))
  p.slide=slide;p.duck=false
- if(throwing||p.released)return
+ if(throwing)return
  const point=palmPoint()
  p.trail.push(point);if(p.trail.length>7)p.trail.shift()
- if(u<1)return
+ if(u<1||p.released)return
  p.released=true
  const dx=(b.x-p.x)*p.dir
  if(roam||p.h>146||dx< -32||dx>(first?132:150))return
@@ -930,22 +1050,25 @@ function foxEffects(){
    }
  }
  const y=378-p.h
- if(p.action==='w'||p.flash>t){
-   const flash=p.flash>t,age=t-p.at
-   if(flash||age<foxRules.block){
-     C.save();C.translate(p.x,y)
-     C.strokeStyle=flash?'#ffe79d':age<=perfectWindow()?'#fff4cf':'#90deff'
-     C.lineWidth=flash?5:2
-     for(let i=0;i<3;i++){
-       const a=i*PI*2/3+(soft?0:age*9)
-       C.beginPath();C.arc(0,0,flash?100+16*unit(1-(p.flash-t)/.23):95,a,a+1.65);C.stroke()
+ spiritWard(y)
+ if(p.action==='palm'){
+   const q=palmPoint(),u=unit((t-p.at)/(p.until-p.at))
+   const peak=unit(1-abs(u-(p.chain===1?.40:.49))*4)
+   if(!soft){
+     C.save();C.translate(p.x,378-p.h);C.scale(p.dir,1)
+     const [tint,light]=silk[run.skin]
+     C.globalAlpha=sin(u*PI)
+     if(p.chain===1)crescent(79,-1.15+u*.62,1.05,7,tint+'bb',light)
+     else{
+       C.rotate(-.28);C.scale(1,.43)
+       crescent(104,-2.95+u*3.4,1.86,15,tint+'ce',light)
+       crescent(111,-2.66+u*3.4,1.3,4,'#88eaffad','#ebffff')
      }
      C.restore()
    }
- }
- if(p.action==='palm'){
-   const q=palmPoint()
-   orb(q.x,q.y,p.released?16:12,p.trail)
+   orb(q.x,q.y,12+6*peak,p.trail)
+ }else if(!p.action&&!p.down&&!p.h&&!p.rope&&!p.duck&&!axis()&&nextPalm()>1){
+   orb(p.x+47*p.dir,378+(soft?0:3*sin(t*9)),13,[])
  }
  for(let i=0;i<p.fire;i++){
    const a=(soft?0:t*2.8)+i*2*PI/p.fire
@@ -974,12 +1097,14 @@ function cast(k){
  if(!isSoul()&&foxCast(k,dir))return
  const flight=!isSoul()&&k==='r'
  if(flight&&roam)dir=face=axis()||face
- cd[k]=t+(flight?(roam?0:1):cdMax[k]);p.dir=dir;p.at=t;p.action=k
+ cd[k]=t+(flight?1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
  if(soulCast(k))return
  p.trail=[];p.released=false;if(k==='q')snd(530,.25,740);p.until=t+(gestures[k]?.times.at(-1)??(k==='w'?turn+.105:.32))
  if(k==='r'){
  p.inv=Math.max(p.inv,p.until+.1);p.from=p.x;p.rope=0;p.duck=false;p.vy=0
- p.to=clamp(roam?p.x+dir*254:b.x+dir*145,roam?48-margin:48,roam?912+margin:912);p.struck=false;snd(220,.27,1380);return
+ p.to=clamp(roam?p.x+dir*254:b.x+dir*145,roam?48-margin:48,roam?912+margin:912);p.struck=false
+ if(flight)p.flight={from:p.from,to:p.to,dir,at:t,h:p.h}
+ snd(220,.27,1380);return
  }
  if(gestures[k])return
  snd(330,turn,880)
@@ -1629,6 +1754,7 @@ function draw(){
    drawMoon(m.x,m.y,9+(moon.radius-9)*Math.min(1,m.u*1.25),true,b.side)
  }
  oval(p.x,475,62-p.h*.17,10,'#190f3899')
+ if(!isSoul()&&!loss&&!cheer)flightWake()
  if(isSoul())soulDraw()
  else{
  let name='idle',f=[0,1,2,3,2,4,5,1,2,4][Math.floor(clock*4)%10],cols=3,y=473-p.h,u=clamp((t-p.at)/(p.until-p.at),0,.999)
@@ -1644,25 +1770,31 @@ function draw(){
    name='defeat-frames';f=loss.frame??0;size=actorSize(name,f);facing=loss.dir
    y+=size*(.914-[490,476,470,470,470,470][f]/512)
  }else if(p.action==='r'){
- facing=p.dir;name='motion';f=5;size=actorSize(name,f);y+=size*(.914-114/256)-99
- if(!soft){
- for(let j=1;j<=3;j++){C.globalAlpha=.3/j;sprite(name,5,3,x-facing*j*size*.20,y,size,facing)}
- C.globalAlpha=1
- const streak=[['#ff9ccb','#ffefd9'],['#ff433e','#ffd679'],['#4fb9ff','#c3feff'],['#ff6383','#ffda95'],['#83ffda','#fffad5']][run.skin]
- for(let i=0;i<7;i++)box(x-facing*34,y-132+i*11,-facing*(68+80*sin(i+u*5)**2),i%2?3:5,streak[i%2])
- for(let i=0;i<10;i++){
-   const a=(i*.37+u)%1,dx=x-facing*(50+165*a),dy=y-104+sin(i*18+a*2)*56
-   box(dx,dy,6,3,streak[0]);box(dx+2,dy-2,run.skin===2?2:4,run.skin===2?8:4,streak[1])
- }
- }
+   facing=p.dir;name='motion'
+   f=soft?5:u<.13?1:u<.81?5:2
+   size=actorSize(name,f)
+   const feet=f===1?228:f===2?239:114
+   y+=size*(.914-feet/256)-(f===5?90:0)-(soft?0:16*sin(u*PI))
+   if(!soft&&f===5){
+     for(let j=2;j>0;j--){
+       const v=unit(u-j*.075)
+       C.globalAlpha=.22/j
+       sprite(name,5,3,p.from+(p.to-p.from)*v*(2-v),y+3*j,size,facing)
+     }
+     C.globalAlpha=1
+   }
  }else if(p.action==='palm'){
    const first=p.chain===1
-   name=first?'breeze-frames':'whirl-frames'
-   f=(first?[1,2,3,4,4,5]:[0,1,2,3,4,5])[Math.floor(u*6)]
-   size=actorSize(name,f);facing=first?p.dir:-p.dir
-   if(!first)x-=facing*([294,259,199,261,257,254][f]-256)*size/512
-   x+=p.dir*(soft?0:12*sin(u*PI))
-   y+=size*(.914-(first?gestures.q.feet[f]:480)/512)
+   const strike=sin(u*PI)
+   const turning=!first&&u<.69
+   name=turning?'whirl-frames':'breeze-frames'
+   f=first?[1,2,3,3,4,4,5,1][Math.floor(u*8)]:
+      turning?[0,1,2,3,4,5,5,5,5][Math.floor(u*12)]:u<.85?4:1
+   size=actorSize(name,f);facing=p.dir
+   if(turning)x-=facing*([294,259,199,261,257,254][f]-256)*size/512
+   x+=p.dir*(soft?0:(first?14:19)*strike)
+   y+=size*(.914-(turning?480:gestures.q.feet[f])/512)
+   if(!soft)y+=first?4*sin(2*PI*u):-10*strike
  }else if(p.duck&&(isSoul()||p.action!=='w')){
  name='motion';f=0;size=actorSize(name,f);facing=p.action?p.dir:facing
  x-=facing*10;y+=size*(.914-241/256)
@@ -1680,11 +1812,14 @@ function draw(){
  }
  else if(p.h){name='motion';f=p.vy> -65?1:2
  size=actorSize(name,f);x-=facing*9;y+=size*(.914-(f===1?228:239)/256)}
+ else if(!axis()&&nextPalm()>1){
+   name='breeze-frames';f=1;facing=p.dir;size=actorSize(name,f);y+=size*(.914-gestures.q.feet[f]/512)
+ }
  else if(p.reach>t){name='breeze-frames';f=1;facing=p.catchDir;size=actorSize(name,f);y+=size*(.914-gestures.q.feet[1]/512)}
  else if(axis()&&!b.entering){name='run';f=Math.floor(clock*14)%6;size=actorSize(name,f)}
  for(let s of shots)if(s.k==='w'&&s.age<s.delay&&s.depth<0)firelight(s)
  if(story>=0){name='idle';f=0;facing=1}
- if(!p.down&&p.inv>t&&p.action!=='r'){oval(x,y-79,77,91,'#abeaff40');C.globalAlpha=.83}
+ if(!p.down&&p.inv>t&&p.action!=='r'&&!(p.flight&&t-p.flight.at<.42)){oval(x,y-79,77,91,'#abeaff40');C.globalAlpha=.83}
  sprite(name,f,cols,x,y,size,facing);C.globalAlpha=1
  }
  if(p.down){
@@ -1708,8 +1843,10 @@ function draw(){
  if(s.hero!=null){soulShot(s);continue}
  if(s.k==='moon'){drawMoon(s.x,s.y,moon.radius,false,s.dir);continue}
  if(s.snow){snowball(s.x,s.y,16,t*8);continue}
- if(s.k==='q'){if(s.jade&&abs(s.x-s.tip)<foxRules.sweet)oval(s.x,s.y,28,28,'#ffd77cad')
- orb(s.x,s.y,17+4*clamp(s.age/.1,0,1),s.trail);continue}
+ if(s.k==='q'){
+   const apex=s.jade&&abs(s.x-s.tip)<foxRules.sweet
+   orb(s.x,s.y,17+4*unit(s.age/.1)+(apex?4:0),s.trail,apex);continue
+ }
  if(s.k==='w'){if(s.age>=s.delay||s.depth>=0)firelight(s);continue}
  if(s.cyan){
    const r=s.age<s.delay?11:17
