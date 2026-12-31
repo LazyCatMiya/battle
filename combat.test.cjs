@@ -43,8 +43,21 @@ const {pathToFileURL}=require('node:url')
      for(const move of [...stages.flatMap(stage=>stage.moves),'lure']){
        b.move=move;b.begin=0;b.go=1;t=.5
        const danger=['blade','quake','cleave','rain','moon','winter'].includes(move)
-       check((dangerGlow()>0)===danger,'red warning '+move)
-       t=1;check(!dangerGlow(),'warning ends on release '+move)
+       b.travel=.3
+       const end=move==='lure'?1.3:move==='maiden'?1.47:1
+       t=end/2
+       const bar=bossWindup()
+       check(move==='wall'?!bar:bar?.danger===danger&&bar.progress===.5,'cast bar '+move)
+       t=end;check(!bossWindup(),'bar ends on release '+move)
+     }
+     b.move='maiden'
+     for(const age of [1.2,2.2,3.5,4.6]){t=b.go+age;check(bossWindup()?.danger===false,'maiden follow-up')}
+     b.move='';check(!bossWindup(),'interrupted cast')
+     for(const [i,index,y,r,g] of [[0,1,258,64,255],[1,0,196,255,66],[2,1,191,255,66],[3,3,207,255,66]]){
+       setup(i);b.index=index;b.next=.01;tick(.4)
+       const d=C.canvas.width/960
+       const pixel=C.getImageData((b.x-55)*d,y*d,1,1).data
+       check(pixel[0]===r&&pixel[1]===g,'visible cast bar '+i)
      }
      for(const room of Object.keys(areas)){
        goRoom(room)

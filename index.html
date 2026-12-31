@@ -1175,8 +1175,6 @@ function foxEffects(){
  if(b.lured||b.move==='lure'&&!b.fired){
    label('♥',b.x,187+sin(t*9)*5,32,colors.e)
    if(b.move==='lure'){
-     const u=unit((t-b.begin)/(b.go+b.travel-b.begin))
-     box(b.aim-58,464,116,6,'#812e59');box(b.aim-58,464,116*u,6,'#ffbbdb')
      if(t>=b.go)for(let i=1;i<=4;i++)box(b.x-b.side*i*24,325+i*22,-b.side*(28+i*7),4,'#ff90c3aa')
    }
  }
@@ -1810,31 +1808,46 @@ function oval(x,y,r,h,c){C.fillStyle=c;C.beginPath();C.ellipse(x,y,r,h,0,0,PI*2)
 function label(s,x,y,size,c='white',align='center'){
  C.font='bold '+size+'px system-ui';C.textAlign=align;C.lineWidth=5;C.strokeStyle='#1b0e2d';C.strokeText(s,x,y);C.fillStyle=c;C.fillText(s,x,y)
 }
-// A single red pulse on the attacking sprite. No text or HUD cue.
+// The bar tracks release, not projectile arrival. Lure has a fixed contact time.
 const unblockableMoves=new Set(['blade','quake','cleave','rain','moon','winter'])
-function dangerGlow(){
- if(!unblockableMoves.has(b.move)||b.entering||loss||cheer||t>=b.go)return 0
- const u=unit((t-b.begin)/(b.go-b.begin))
- return soft?.54:.36+.64*sin(PI*u)**2
-}
-let redMask
-function drawEnemyFrame(sheet,sx,sy,x,y,w,h){
- const glow=dangerGlow()
- if(!glow){C.drawImage(sheet,sx,sy,256,256,x,y,w,h);return}
- if(!redMask){
-   const canvas=document.createElement('canvas')
-   canvas.width=canvas.height=256
-   redMask=canvas.getContext('2d')
+function bossWindup(){
+ const m=b.move
+ if(!m||m==='wall'||roam||!b.hp||b.entering||loss||cheer)return
+ let start=b.begin,end=b.go
+ if(m==='lure')end+=b.travel
+ if(m==='maiden'){
+   const age=t-b.go
+   if(age<3){
+     const beat=Math.max(0,Math.floor(age))
+     if(beat)start=b.go+beat
+     end=b.go+beat+.47
+   }else if(age<4.18){
+     start=b.go+3;end=b.go+3.72
+   }else{
+     start=b.go+4.18;end=b.go+4.92
+   }
  }
- const g=redMask
- g.clearRect(0,0,256,256)
- g.drawImage(sheet,sx,sy,256,256,0,0,256,256)
- g.save();g.globalCompositeOperation='source-atop'
- g.fillStyle='rgba(255,20,45,'+(.42*glow)+')';g.fillRect(0,0,256,256);g.restore()
- C.save()
- C.shadowColor='rgba(255,0,28,'+glow+')'
- C.shadowBlur=18*C.canvas.width/960
- C.drawImage(g.canvas,x,y,w,h)
+ if(t<start||t>=end)return
+ return {progress:(t-start)/(end-start),danger:unblockableMoves.has(m)}
+}
+function drawBossWindup(){
+ const cue=bossWindup()
+ if(!cue)return
+ const m=b.move,age=t-b.go
+ let y=[258,196,191,207][level]
+ if(m==='rush')y=245
+ if(m==='maiden'&&b.changed)y=277-(age>=3&&age<3.47?44*sin(PI*(age-3)/.47):0)
+ if(m==='bite'&&!soft)y-=68*sin(PI*unit(1+age/.38))
+ if(m==='lure')y=154
+ const x=clamp(Math.round(b.x),68,892),red=cue.danger
+ const color=red?'#ff4257':'#40ffda',w=124
+ C.save();C.translate(x-w/2,Math.round(y))
+ C.beginPath();C.roundRect(0,-4,w,8,4)
+ C.fillStyle=red?'#420f22ed':'#082e36ed';C.fill();C.clip()
+ const edge=Math.max(3,w*cue.progress)
+ box(0,-4,edge,8,color)
+ box(0,-4,edge,2,'#ffffff66')
+ box(edge-2,-4,2,8,'#fffbe1')
  C.restore()
 }
 function sprite(name,i,cols,x,y,w,dir){
@@ -1917,11 +1930,7 @@ function draw(){
    const frame=age<-.14?0:age<0?1:age<b.travel?2:age<b.travel+.29?3:0
    const feet=[214,218,165,197][frame]
    sprite('rush-stage',frame,2,b.x,473+size*(.914-feet/256)-(frame===2?15:0),size,look)
- }else{
-   C.save();C.translate(Math.round(b.x),Math.round(473+size*((level===2?.885:.914)-stage.feet[pose]/627)));C.scale(look,1)
-   drawEnemyFrame(actorImage(stage.art),pose%2*256,Math.floor(pose/2)*256,-size/2,-size*(level===2?.885:.914),size,size)
-   C.restore()
- }
+ }else sprite(stage.art,pose,2,b.x,473+size*((level===2?.885:.914)-stage.feet[pose]/627),size,look)
  if(b.stun>t)label('♥',b.x,185+6*sin(clock*7),37,colors.e)
  }
  if(pre&&b.move==='moon'){
@@ -2054,7 +2063,7 @@ function draw(){
      C.restore()
    }
  }
- for(let v of fx){C.globalAlpha=Math.min(1,v.life*4);if(v.s)label(v.s,v.x,v.y,25,v.c);else if(!soft)box(v.x,v.y,6,6,v.c)}C.globalAlpha=1;C.restore()
+ for(let v of fx){C.globalAlpha=Math.min(1,v.life*4);if(v.s)label(v.s,v.x,v.y,25,v.c);else if(!soft)box(v.x,v.y,6,6,v.c)}C.globalAlpha=1;drawBossWindup();C.restore()
  if(roam)worldHud()
  else if(b.entering)entranceTitle()
  else if(mode!=='intro'){
@@ -2293,8 +2302,7 @@ function lakeSprite(x,y,scale,dir,pose,player=false){
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(dir,1)
  if(!player&&b.hit>t)C.filter='brightness(1.45)'
  const sx=pose%3*256,sy=Math.floor(pose/3)*256,X=Math.round(-width*.46),Y=Math.round(-width*foot/512),w=Math.round(width)
- if(player)C.drawImage(img['lake-stage'],sx,sy,256,256,X,Y,w,w)
- else drawEnemyFrame(img['lake-stage'],sx,sy,X,Y,w,w)
+ C.drawImage(img['lake-stage'],sx,sy,256,256,X,Y,w,w)
  C.restore()
 }
 function shard(x,y,w,h,d){
