@@ -833,17 +833,88 @@ function footOffset(turning,f,size){
 function turnFloor(f){
  return f>=3&&!(run.skin===1||run.skin===2&&f===3)?241:240
 }
-function danceLift(u){
- return soft?0:4*u*(1-u)*79
+// R uses the horizontal flight pose. Travel and protection end before the
+// optional settle, so a follow-up never lengthens the invulnerability.
+const flightTime={travel:.42,pose:.52,fade:.16}
+function flightProgress(age){
+ const u=unit(age/flightTime.travel)
+ return u*(2-u)
+}
+function flightHeight(u){return soft?0:12*sin(PI*u)}
+// Project the near shoulder, cheek, trailing hair and sleeve around the
+// longitudinal axis. Cache pixel-art poses separately for each costume.
+const flightFrames=new WeakMap()
+function bankFrame(src,u){
+ let cache=flightFrames.get(src)
+ if(!cache){
+   const tile=document.createElement('canvas')
+   tile.width=tile.height=256
+   const g=tile.getContext('2d')
+   g.drawImage(src,512,256,256,256,0,0,256,256)
+   cache={pixels:new Uint32Array(g.getImageData(0,0,256,256).data.buffer),frames:[]}
+   flightFrames.set(src,cache)
+ }
+ const i=soft?0:Math.round(u*24)
+ if(cache.frames[i])return cache.frames[i]
+ const frame=document.createElement('canvas')
+ frame.width=frame.height=256
+ const g=frame.getContext('2d'),image=g.createImageData(256,256)
+ const out=new Uint32Array(image.data.buffer)
+ for(let x=0;x<256;x++){
+   const s=i/24,lag=.15*(1-x/256)
+   const phase=unit((s-lag)/(1-lag))
+   const roll=.8*sin(2*PI*phase)*sin(PI*phase)**.55*(1-.64*unit((x-153)/48))
+   const axis=136-(x-128)*.19
+   const arm=1-unit(abs(x-126)/75)
+   const depth=9+21*arm
+   const c=cos(roll*.64),z=sin(roll)
+   for(let y=0;y<256;y++){
+     const h=y-axis
+     const near=depth*Math.max(0,1-h*h/8600)
+     const row=Math.round(axis+h*c+near*z)
+     if(row<0||row>=256)continue
+     const pixel=cache.pixels[y*256+x]
+     if(!pixel)continue
+     out[row*256+x]=pixel
+     if(row>0&&!out[(row-1)*256+x]&&cache.pixels[(y-1)*256+x])out[(row-1)*256+x]=pixel
+   }
+ }
+ g.putImageData(image,0,0)
+ return cache.frames[i]=frame
+}
+function drawFlight(u){
+ const [tint,edge]=silk[run.skin]
+ const roll=soft?0:sin(2*PI*u)
+ C.save();C.translate(p.x,382-p.h-flightHeight(u));C.scale(p.dir,1)
+ C.rotate(-.16*roll)
+ // The ribbon passes alternately behind and in front of the torso.
+ function ribbon(front){
+   if(soft)return
+   C.save();C.globalAlpha=.83*sin(PI*u)
+   for(let j=0;j<44;j++){
+     const a=j*.155-u*2*PI
+     if((cos(a)>0)!==front)continue
+     C.strokeStyle=front?edge:tint;C.lineWidth=front?2.6:4
+     C.beginPath();C.moveTo(42-j*3,50*sin(a))
+     C.lineTo(39-j*3,50*sin(a+.155));C.stroke()
+   }
+   C.restore()
+ }
+ ribbon(false)
+ C.drawImage(bankFrame(actorImage('motion'),u),-83,-85,166,166)
+ ribbon(true)
+ C.restore()
 }
 function flightWake(){
  const f=p.flight
- if(!f||soft||t>=f.at+.53)return
- const age=t-f.at,u=unit(age/.32),fade=unit((.53-age)/.21)
- const lead=f.from+(f.to-f.from)*u*(2-u)
+ if(!f||soft)return
+ const age=t-f.at,end=flightTime.pose+flightTime.fade
+ if(age>=end)return
+ const u=unit(age/flightTime.pose),fade=unit((end-age)/flightTime.fade)
+ const lead=f.from+(f.to-f.from)*flightProgress(age)
  const length=Math.min(314,abs(lead-f.from)+25)
  const [rose,light]=silk[run.skin]
- C.save();C.translate(lead,387-f.h-danceLift(u));C.scale(f.dir,1)
+ C.save();C.translate(lead,387-f.h-flightHeight(u));C.scale(f.dir,1)
  C.globalAlpha=fade
  halo(-35,-10,97,rose)
  for(let i=-2;i<=2;i++){
@@ -891,6 +962,9 @@ function perfectWindow(){
 }
 function foxInput(k){
  if(p.down||p.charm>t||airCombo()||b.entering)return
+ if(p.action==='r'&&t-p.at>=flightTime.travel&&k!=='r'&&!(cd[k]>t)){
+   p.x=p.to;p.until=t;p.queue=null
+ }
  // Guard can interrupt recovery once the palm, orb or kiss has left the hand.
  if(k==='w'&&['palm','q','e'].includes(p.action)&&t>=(cd.w||0)){
    if(!p.released){
@@ -1066,7 +1140,7 @@ function foxEffects(){
      if(t>=b.go)for(let i=1;i<=4;i++)box(b.x-b.side*i*24,325+i*22,-b.side*(28+i*7),4,'#ff90c3aa')
    }
  }
- const y=378-p.h-(p.action==='r'?danceLift(unit((t-p.at)/.32)):0)
+ const y=378-p.h-(p.action==='r'?flightHeight(unit((t-p.at)/flightTime.pose)):0)
  spiritWard(y)
  if(p.action==='palm'){
    const q=palmPoint(),u=unit((t-p.at)/(p.until-p.at))
@@ -1118,7 +1192,8 @@ function cast(k){
  if(soulCast(k))return
  p.trail=[];p.released=false;if(k==='q')snd(530,.25,740);p.until=t+(gestures[k]?.times.at(-1)??(k==='w'?turn+.105:.32))
  if(k==='r'){
- p.inv=Math.max(p.inv,p.until+.1);p.from=p.x;p.rope=0;p.duck=false;p.vy=0
+ p.until=t+flightTime.pose
+ p.inv=Math.max(p.inv,t+flightTime.travel);p.from=p.x;p.rope=0;p.duck=false;p.vy=0
  p.to=clamp(roam?p.x+dir*254:b.x+dir*145,roam?48-margin:48,roam?912+margin:912);p.struck=false
  if(flight)p.flight={from:p.from,to:p.to,dir,at:t,h:p.h}
  snd(220,.27,1380);return
@@ -1478,11 +1553,13 @@ function update(dt){
  t+=dt;shake=Math.max(0,shake-33*dt)
  if(isSoul())advanceStride(dt)
  if(p.down)recover()
+ if(!isSoul()&&p.action==='r'&&p.queue&&t-p.at>=flightTime.travel&&!(cd[p.queue.k]>t))p.until=t
  if(t>=p.until){if(p.action==='r')p.x=p.to;p.action='';if(p.queue&&p.queue.end>=t)cast(p.queue.k);p.queue=null;if(isSoul()&&keys.has('q'))cast('q')}
  let u=(t-p.at)/(p.until-p.at)
  if(p.action==='r'){
- p.x=p.from+(p.to-p.from)*(1-(1-u)**2)
- if(!roam&&!p.struck&&(abs(p.x-b.x)<90||u>.88)){p.struck=true;const tint=isSoul()?stageTint():colors.r;hit(!isSoul()?90:soulIndex()===2?85:165,tint);burst(b.x,340,tint,32)}
+ const progress=isSoul()?1-(1-u)**2:flightProgress(t-p.at)
+ p.x=p.from+(p.to-p.from)*progress
+ if(!roam&&!p.struck&&(abs(p.x-b.x)<90||(isSoul()?u>.88:progress>.985))){p.struck=true;const tint=isSoul()?stageTint():colors.r;hit(!isSoul()?90:soulIndex()===2?85:165,tint);burst(b.x,340,tint,32)}
  }else if(!p.down&&!airCombo())move(dt)
  palmStep()
  release()
@@ -1770,10 +1847,10 @@ function draw(){
    const m=moonCentre()
    drawMoon(m.x,m.y,9+(moon.radius-9)*Math.min(1,m.u*1.25),true,b.side)
  }
- const leap=!isSoul()&&p.action==='r'?danceLift(unit((t-p.at)/.32)):0
- oval(p.x,475,Math.max(14,62-(p.h+leap)*.17),10-leap*.04,'#190f3899')
+ oval(p.x,475,Math.max(14,62-p.h*.17),p.action==='r'?7:10,'#190f3899')
  if(!isSoul()&&!loss&&!cheer)flightWake()
  if(isSoul())soulDraw()
+ else if(p.action==='r'&&!loss&&!cheer)drawFlight(unit((t-p.at)/flightTime.pose))
  else{
  let name='idle',f=[0,1,2,3,2,4,5,1,2,4][Math.floor(clock*4)%10],cols=3,y=473-p.h,u=clamp((t-p.at)/(p.until-p.at),0,.999)
  let facing=b.entering?1:axis()||dir
@@ -1787,14 +1864,6 @@ function draw(){
  }else if(loss){
    name='defeat-frames';f=loss.frame??0;size=actorSize(name,f);facing=loss.dir
    y+=size*(.914-[490,476,470,470,470,470][f]/512)
- }else if(p.action==='r'){
-   facing=p.dir
-   const airborne=u>.10&&u<.90
-   name=airborne?'whirl-frames':'motion'
-   f=airborne?(soft?0:Math.floor((u-.10)*7.5)):u<=.10?1:2
-   size=actorSize(name,f)
-   if(airborne)x-=facing*footOffset(true,f,size)
-   y+=size*(.914-(airborne?turnFloor(f):f===1?228:239)/256)-leap
  }else if(p.action==='palm'){
    const first=p.chain===1,turning=!first&&u<.69
    name=turning?'whirl-frames':'breeze-frames'
@@ -1828,20 +1897,7 @@ function draw(){
  for(let s of shots)if(s.k==='w'&&s.age<s.delay&&s.depth<0)firelight(s)
  if(story>=0){name='idle';f=0;facing=1}
  if(!p.down&&p.inv>t&&p.action!=='r'&&!(p.flight&&t-p.flight.at<.42)){oval(x,y-79,77,91,'#abeaff40');C.globalAlpha=.83}
- if(leap>0){
-   // Tilt about the dancer's waist while her pose turns from front to back.
-   C.save();C.translate(p.x,382-p.h-leap)
-   C.rotate(p.dir*(.18*sin(2*PI*u)+.06*sin(PI*u)))
-   sprite(name,f,cols,x-p.x,y-382+p.h+leap,size,facing)
-   C.restore()
-   C.save();C.translate(p.x,399-p.h-leap);C.scale(p.dir,1)
-   C.rotate(.24*cos(PI*u));C.scale(1,.31)
-   const [rose,light]=silk[run.skin]
-   C.globalAlpha=sin(PI*u)
-   crescent(94,.12+u*.39,2.32,16,rose+'cd',light)
-   gleam(94*cos(.12+u*.39),94*sin(.12+u*.39),8,light)
-   C.restore()
- }else sprite(name,f,cols,x,y,size,facing)
+ sprite(name,f,cols,x,y,size,facing)
  C.globalAlpha=1
  }
  if(p.down){
