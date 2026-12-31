@@ -116,22 +116,34 @@ function hit(d,c){
  if(b.hp<=stage.hp/2&&b.phase===1){b.phase=2;text(stage.rage,480,173,'#ffad66');snd(110,.55,300)}
 }
 const colors={q:'#82ecff',w:'#dfa3ff',e:'#ff95bf',r:'#ffe799',bad:'#ff7357'}
-// All standing gestures match the 195 visible rows of the idle sprite.
-const castSize=209*195/232,catchY=473-269*castSize/512,turn=.54
+// The sheets have different padding. Match head scale to the idle profile,
+// keeping the natural silhouettes of bent, prone and horizontal poses.
+const actorWidths={
+ idle:209,run:209,
+ motion:[158,170,170,176,176,166], // crouch, rise, fall, climb x2, dash
+ 'breeze-frames':176,'whirl-frames':176,'blow-frames':176,
+ 'cheer-frames':179,'defeat-frames':174,'down-stage':198
+}
+function actorSize(sheet,i){
+ const width=actorWidths[sheet]
+ return Array.isArray(width)?width[i]:width
+}
+const catchY=473-269*actorSize('breeze-frames',1)/512,turn=.54
 const gestures={
  q:{sheet:'breeze-frames',times:[0,.065,.15,.24,.395,.52,.63],feet:[478,478,478,478,478,478],hand:[418,151]},
  e:{sheet:'blow-frames',times:[0,.08,.205,.30,.45,.56,.68],feet:[488,488,490,486,486,486],hand:[422,141]}
 }
 function pose(){
  const g=gestures[p.action],i=clamp(g.times.findIndex(v=>v>t-p.at)-1,0,5)
- const size=p.duck?122:castSize,scale=size/512
+ const size=actorSize(g.sheet,i),scale=size/512
  const x=p.x-(p.rope?30*p.dir:0),y=473-p.h
  return {g,i,x,y:y+size*.914-g.feet[i]*scale,size,
-   sx:x+p.dir*(g.hand[0]-256)*scale,sy:y+(g.hand[1]-g.feet[i])*scale}
+   sx:x+p.dir*(p.duck?46:(g.hand[0]-256)*scale),sy:y+(p.duck?-51:(g.hand[1]-g.feet[i])*scale)}
 }
 // The orb moves independently of the six drawings, in local sprite coordinates.
 function windup(a){
  const u=clamp((t-p.at)/a.g.times[3],0,1),scale=a.size/512
+ if(p.duck)return {x:a.x+p.dir*(28+18*u),y:473-p.h-42-9*u}
  const dx=99+63*u*u,dy=-244-83*sin(u*PI/2)
  return {x:a.x+p.dir*scale*dx,y:473-p.h+scale*dy}
 }
@@ -833,39 +845,42 @@ function draw(){
  oval(p.x,475,62-p.h*.17,10,'#190f3899')
  let name='idle',f=[0,1,2,3,2,4,5,1,2,4][Math.floor(clock*4)%10],cols=3,y=473-p.h,u=clamp((t-p.at)/(p.until-p.at),0,.999)
  let facing=axis()||dir
- let x=p.x,size=209
+ let x=p.x,size=actorSize(name,f)
  if(cheer){
-   name='cheer-frames';f=cheer.frame;size=179;facing=1
+   name='cheer-frames';f=cheer.frame;size=actorSize(name,f);facing=1
    y+=size*(.914-[477,466,458,420,471,476][f]/512)
  }else if(p.down){
-   name='down-stage';cols=2;f=p.down.frame;size=207;facing=-p.down.dir
+   name='down-stage';cols=2;f=p.down.frame;size=actorSize(name,f);facing=-p.down.dir
    y+=size*(.914-[510,508,526,532][f]/627)
  }else if(loss){
-   name='defeat-frames';f=loss.frame??0;size=174;facing=loss.dir
+   name='defeat-frames';f=loss.frame??0;size=actorSize(name,f);facing=loss.dir
    y+=size*(.914-[490,476,470,470,470,470][f]/512)
  }else if(p.action==='r'){
- facing=p.dir;name='motion';f=5;size=244;y+=4
+ facing=p.dir;name='motion';f=5;size=actorSize(name,f);y+=size*(.914-114/256)-99
  if(!soft){
- for(let j=1;j<=3;j++){C.globalAlpha=.3/j;sprite(name,5,3,x-facing*j*43,y,size,facing)}
+ for(let j=1;j<=3;j++){C.globalAlpha=.3/j;sprite(name,5,3,x-facing*j*size*.20,y,size,facing)}
  C.globalAlpha=1
- for(let i=0;i<7;i++)box(x-facing*45,y-153+i*14,-facing*(68+80*sin(i+u*5)**2),i%2?3:5,i%2?'#ff9ccb':'#ffefd9')
+ for(let i=0;i<7;i++)box(x-facing*34,y-132+i*11,-facing*(68+80*sin(i+u*5)**2),i%2?3:5,i%2?'#ff9ccb':'#ffefd9')
  }
+ }else if(p.duck){
+ name='motion';f=0;size=actorSize(name,f);facing=p.action?p.dir:facing
+ x-=facing*10;y+=size*(.914-241/256)
  }else if(p.action==='w'){
  const phase=clamp((t-p.at)/turn,0,1)
  f=[0,1,2,3,4,5,0][Math.floor(phase*6)]
- name='whirl-frames';facing=p.dir;size=p.duck?122:castSize
+ name='whirl-frames';facing=p.dir;size=actorSize(name,f)
  x-=facing*([294,259,199,261,257,254][f]-256)*size/512
  y+=size*(.914-(f<3?480:482)/512)
  }else if(gestures[p.action]){
  const a=pose();name=a.g.sheet;f=a.i;facing=p.dir;x=a.x;y=a.y;size=a.size
  }else if(p.rope){
  name='motion';f=3+(Math.floor(p.h/35)%2);facing=p.rope<480?1:-1
- size=176;x-=facing*(f===3?36:27);y+=size*(.914-237/256)
- }else if(p.duck){name='motion';f=0;x-=facing*12;size=182;y-=3}
+ size=actorSize(name,f);x-=facing*(f===3?36:27);y+=size*(.914-237/256)
+ }
  else if(p.h){name='motion';f=p.vy> -65?1:2
- size=174;x-=facing*9;y+=size*(.914-(f===1?228:239)/256)}
- else if(p.reach>t){name='breeze-frames';f=1;facing=p.catchDir;size=castSize;y+=size*(.914-gestures.q.feet[1]/512)}
- else if(axis()){name='run';f=Math.floor(clock*14)%6}
+ size=actorSize(name,f);x-=facing*9;y+=size*(.914-(f===1?228:239)/256)}
+ else if(p.reach>t){name='breeze-frames';f=1;facing=p.catchDir;size=actorSize(name,f);y+=size*(.914-gestures.q.feet[1]/512)}
+ else if(axis()){name='run';f=Math.floor(clock*14)%6;size=actorSize(name,f)}
  for(let s of shots)if(s.k==='w'&&s.age<s.delay&&s.depth<0)firelight(s)
  if(!p.down&&p.inv>t&&p.action!=='r'){oval(x,y-79,77,91,'#abeaff40');C.globalAlpha=.83}
  sprite(name,f,cols,x,y,size,facing);C.globalAlpha=1
