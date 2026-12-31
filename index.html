@@ -3567,14 +3567,18 @@ function arriveSpring(){
  run.hp=100
  add(run.owned,4)
  run.skin=4
- goRoom('bath',bathSpawn)
- if(first)story=0
- updateUse()
+ goRoom('bath',(poolL+poolR)/2)
+ if(first){
+   story=0
+   updateUse()
+ }else{
+   startBath(true)
+   notifyWorld('靈泉復活　✦　生命已回滿')
+ }
  snd(523,.55,1046)
 }
 function finishSpring(){
  story=-1;keys.clear()
- p.x=(poolL+poolR)/2;face=1
  startBath(true)
  notifyWorld('已換上靈泉白梅　✦　生命已回滿')
 }
