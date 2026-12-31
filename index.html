@@ -481,7 +481,7 @@ function start(){
 }
 function pause(){
  if(menu.open)return
- if(mode==='play')screen('pause','暫停中',roam?'到出口或旗幟前，單獨按 ↑ 進入。':stage.hint+(isSoul()?'':'。Q 連按推砸、下砸，稍後再按轉身甩玉，左右可指定方向，折返處傷害最高。E 誘敵，接觸前按 W 得狐火，滿火再擋可回血。R 消耗一火。'),'繼續')
+ if(mode==='play')screen('pause','暫停中',roam?'走到左右出口即可換區。旗幟前單獨按 ↑ 進入。':stage.hint+(isSoul()?'':'。Q 連按推砸、下砸，稍後再按轉身甩玉，左右可指定方向，折返處傷害最高。E 誘敵，接觸前按 W 得狐火，滿火再擋可回血。R 消耗一火。'),'繼續')
  else if(mode==='pause')start()
 }
 $('#restart').onclick=retreat
@@ -1641,6 +1641,7 @@ function update(dt){
  p.x=p.from+(p.to-p.from)*progress
  if(!roam&&!p.struck&&(abs(p.x-b.x)<90||(isSoul()?u>.88:progress>.985))){p.struck=true;const tint=isSoul()?stageTint():colors.r;hit(!isSoul()?90:soulIndex()===2?85:165,tint);burst(b.x,340,tint,32)}
  }else if(!p.down&&!airCombo())move(dt)
+ if(roam&&edgeExit())return
  palmStep()
  release()
  if(!isSoul()&&p.released&&p.queue?.k==='w'&&p.queue.end>=t&&['palm','q','e'].includes(p.action))foxInput('w')
@@ -2788,7 +2789,8 @@ function door(){
  return null
 }
 function updateUse(){
- const option=!crossing&&roam&&story<0&&mode==='play'?door():null
+ const found=!crossing&&roam&&story<0&&mode==='play'?door():null
+ const option=found&&found[0]!=='path'?found:null
  const el=$('#use')
  el.hidden=!option
  if(option){
@@ -2802,6 +2804,13 @@ function crossPath(){
  const dest=left?a.left:a.right
  if(!dest)return
  transfer(dest,run.room==='peak'?480:run.room==='ash'?shrine:left?770+margin:190-margin)
+}
+function edgeExit(){
+ if(!roam||mode!=='play'||crossing||story>=0||cheer||menu.open||p.rope)return false
+ const a=areas[run.room],left=p.x<130-margin,right=p.x>830+margin
+ if((!left&&!right)||!(left?a.left:a.right))return false
+ crossPath()
+ return true
 }
 function interact(){
  if(crossing||!roam||mode!=='play'||story>=0||menu.open)return
@@ -2828,6 +2837,7 @@ function travel(){
    if(!p.rope||keys.has('up')){p.descend=false;keys.delete('down')}else keys.add('down')
  }
  if(threshold())return
+ if(edgeExit())return
  b.x=face>0?1300+margin:-340-margin
  updateUse()
 }
@@ -3018,13 +3028,13 @@ function worldHud(){
    run.room==='mirror'&&run.nessieDefeated?'雪怪已擊敗 · 離開再回來即可挑戰':
    run.room==='forge'&&abs(p.x-shrine)<100?'↑ 走入石階深處':
    run.room==='wind'&&abs(p.x-cliff)<77?'攀至繩頂後向正上方推':
-   action==='path'?'向正上方推 ↑ 換區':
+   action==='path'?'繼續前進即可換區':
    a.boss!=null&&!canChallenge(a.boss)?(complete()?'已擊敗 · 離開再回來即可挑戰':'已平定 · 擊敗朧月妖狐後王門重開'):
    action==='palace'&&!unlocked()?'↑ 查看封印':
    action==='spring'?(run.owned.includes(4)?'↑ 泡湯並換上靈泉白梅':'↑ 查看靈泉'):
    action==='wardrobe'?'↑ 開啟換裝鏡':
    action==='fight'||action==='trial'||action==='palace'&&unlocked()&&canChallenge(2)?'單獨按 ↑ 進入挑戰':
-   run.room==='garden'&&complete()?'':run.room==='garden'?(unlocked()?'中央鳥居通往朧月宮':'到左右出口單獨按 ↑ 換區'):a.boss!=null?stages[a.boss].name:run.room==='mirror'?(p.x>140?'尼斯湖雪怪 · 獨立生命':'沿左側木台的繩索下山'):'殘火隨風而起'
+   run.room==='garden'&&complete()?'':run.room==='garden'?(unlocked()?'中央鳥居通往朧月宮':'走到左右出口即可換區'):a.boss!=null?stages[a.boss].name:run.room==='mirror'?(p.x>140?'尼斯湖雪怪 · 獨立生命':'沿左側木台的繩索下山'):'殘火隨風而起'
  box(0,486,960,54,'#110a24da')
  box(24,511,146,3,'#89708e')
  box(24+(p.x+margin)/2160*146-4,508,8,9,a.color)
@@ -3083,7 +3093,7 @@ function journal(tab='map'){
    }
    body.innerHTML='<div class="atlas"><div>'+node('peak')+'</div><div class="cross">'+node('wind')+node('garden')+node('forge')+'</div><div class="hidden-path">'+['mirror','ash'].map(id=>run.seen.includes(id)?node(id):'<span></span>').join('')+'</div></div>'
    const note=document.createElement('p')
-   note.textContent=(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'左右兩區經櫻月庭相連。在出口或旗幟間單獨按 ↑ 進入。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
+   note.textContent=(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'左右兩區經櫻月庭相連。走到出口即可換區，旗幟前單獨按 ↑ 進入。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
    body.append(note)
  }else if(tab==='skins'){
    const painting=document.createElement('img')
