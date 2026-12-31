@@ -158,7 +158,8 @@ aside.cover{right:56%;background:none;text-shadow:0 2px 5px #080421;align-conten
  .painting{width:36dvh}
 }
 #use:before{content:"↑　";font-weight:900;color:#ffda84}
-.directions.bath-controls [data-key=down]{pointer-events:auto}
+#use.descend:before{content:"↓　"}
+.directions.down-action [data-key=down]{pointer-events:auto}
 #book{position:fixed;inset:0;margin:auto;z-index:4;overflow:auto;box-shadow:0 0 0 120vmax #08041bba}
 #book .cursor{outline:2px solid #ffe0a4;outline-offset:2px;background:#733959;color:white}
 .guide{font-size:12px;color:#ffdda4;margin-top:12px}
@@ -620,7 +621,7 @@ for(let [k,label,name,c] of [['a','◀','左'],['d','▶','右'],['q','Q','幻�
  group.append(el)
  el.onpointerdown=e=>{
    if(arrow&&getComputedStyle(group).display==='grid'){
-     if(k!=='down'||!group.classList.contains('bath-controls'))return
+     if(k!=='down'||!group.classList.contains('down-action'))return
      e.stopPropagation()
    }
    e.preventDefault();el.setPointerCapture(e.pointerId);hold(e.pointerId,k)
@@ -2189,9 +2190,11 @@ const bookLabels={q:'返回',w:'音效',e:'上一項',r:'下一項',' ':'確認'
 function drawControls(){
  syncKit()
  const bathingControls=!menu.open&&mode==='play'&&bathing&&!bathing.leaving
- directions.classList.toggle('bath-controls',!!bathingControls)
+ const use=$('#use')
+ const descentControls=!menu.open&&!use.hidden&&use.classList.contains('descend')
+ directions.classList.toggle('down-action',!!bathingControls||descentControls)
  const labels=menu.open?bookLabels:bathingControls?{down:'搓洗',' ':'離池'}:(showingFrost()||showingSpring())&&mode==='play'?{' ':'略過'}:mode==='end'&&!isSoul()?{up:'復活',down:'靈泉',' ':'復活'}:mode==='end'?{up:'重試',down:'返回',' ':'重試'}:
-   mode==='intro'||mode==='pause'?{up:'開始',' ':'確認'}:!$('#use').hidden?{up:'互動'}:{}
+   mode==='intro'||mode==='pause'?{up:'開始',' ':'確認'}:descentControls?{down:'沿繩下山'}:!use.hidden?{up:'互動'}:{}
  for(const k in btn){
    const el=btn[k],fox=!isSoul()&&!menu.open&&mode==='play'
    const name=labels[k]||(fox&&k==='q'?['','推砸','下砸','幻玉'][nextPalm()]:el.dataset.label)
@@ -2784,8 +2787,12 @@ function localInteraction(){
  if(isLocal(door()?.[0]))interact()
 }
 function enterGate(k){
- if(k!=='up'||!roam||mode!=='play'||!pureNorth()||p.rope||p.h>0||p.jumping)return false
- if(!door())return false
+ if((k!=='up'&&k!=='down')||!roam||mode!=='play'||p.rope||p.h>0||p.jumping)return false
+ const option=door()
+ if(!option)return false
+ if(option[0]==='descend'){
+   if(k!=='down')return false
+ }else if(k!=='up'||!pureNorth())return false
  interact()
  return true
 }
@@ -2819,6 +2826,7 @@ function updateUse(){
  const option=found&&found[0]!=='path'?found:null
  const el=$('#use')
  el.hidden=!option
+ el.classList.toggle('descend',option?.[0]==='descend')
  if(option){
    const local=isLocal(option[0])
    if(el.disabled===local)el.disabled=!local
@@ -3064,7 +3072,7 @@ function worldHud(){
  label(run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+run.won.length+' / 2',930,45,23,'#ffdfae','right')
  const [action,actionLabel]=door()??[]
  const detail=bathing?.leaving?'回到浴池邊':bathing?(bathing.wash!==null?'搓洗中 · 跳躍離池':bathing.healed?'↓ 搓洗 · 跳躍離池':'泡湯中 · ↓ 搓洗 · 跳躍離池'):
-   action==='scenic'?'↑ '+actionLabel:run.room==='ash'&&isSoul()?'僅璃花可觸碰祭火':run.room==='mirror'&&abs(p.x-summit)<95?'↑ 沿繩返回風竹渡':
+   action==='scenic'?'↑ '+actionLabel:run.room==='ash'&&isSoul()?'僅璃花可觸碰祭火':action==='descend'?'↓ 沿繩返回風竹渡':
    run.room==='mirror'&&run.nessieDefeated?'雪怪已擊敗 · 離開再回來即可挑戰':
    run.room==='forge'&&abs(p.x-shrine)<100?'↑ 走入石階深處':
    run.room==='wind'&&abs(p.x-cliff)<77?'攀至繩頂後向正上方推':
