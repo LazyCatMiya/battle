@@ -63,6 +63,16 @@ const {pathToFileURL}=require('node:url')
        tap('w');tick(.13);tick(.21)
      }
      run.skin=0;goRoom('garden')
+     for(const dir of [-1,1])for(const [chain,range,dmg] of [[0,144,15],[1,162,20]]){
+       for(const extra of [0,1]){
+         setup();p.chain=chain;p.chainEnd=1;b.x=p.x+dir*(range+extra)
+         tap('q');tick(.20)
+         check(stage.hp-b.hp===(extra?0:dmg),'palm boundary '+[chain,dir,extra])
+       }
+     }
+     setup();p.chain=2;p.chainEnd=1;keys.add('a');tap('q');keys.delete('a')
+     tick(.12);check(p.x===380&&windup(pose()).x<p.x+100&&windup(pose()).x>p.x,'reverse windup')
+     tick(.14);check(p.x===380&&shots.some(s=>s.jade&&s.dir===-1&&s.x<p.x),'reverse throw')
      setup();tap('r');check(!p.action,'empty R')
      tap('q');tick(.17);tap('q');tick(.34)
      check(stage.hp-b.hp===35&&p.hitStop===.055,'two palms with heavy impact')
@@ -122,6 +132,14 @@ const {pathToFileURL}=require('node:url')
          if(j%9===0)tap('w')
          tick(.1);p.hp=100
        }
+     }
+     for(let i=0;i<4;i++){
+       setup(i);const origin=p.x
+       hit(stage.hp-1,colors.q);check(b.phase===2,'rage before defeat')
+       p.hp=0;tick(.01);animateLoss(2);check(mode==='end','revive menu')
+       start();tick(.02)
+       check(p.x===origin&&p.hp===60&&mode==='play','revive in place')
+       check(b.hp===stage.hp&&b.phase===1,'full boss recovery '+i)
      }
      setup();run.won=[0,1,2];run.hero='crane';tap('q');tick(.6)
      check(isSoul()&&cd.q>t&&p.chain===0,'soul controls')
