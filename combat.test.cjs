@@ -98,7 +98,14 @@ const {pathToFileURL}=require('node:url')
            surface.clearRect(0,0,256,256)
            surface.save();surface.translate(128,256*.914);runArms(i,256,surface);surface.restore()
            const after=feet()
-           check(original.every((v,j)=>j%4!==3||Math.abs(v-after[j])<=1),'running feet '+skin+'/'+i)
+           const passing=skin===4&&(i===2||i===5)
+           if(passing){
+             const rear=surface.getImageData(48,185,42,20).data
+             check(rear.every((v,j)=>j%4!==3||!v),'no extra leg '+i)
+           }
+           // Only the trailing sash is removed. Keep both feet and the lifted knee.
+           check(original.every((v,j)=>j%4!==3||Math.abs(v-after[j])<=1||
+             (passing&&(j>>2)%256<=(i===2?108:103)&&j<256*4*31)),'running feet '+skin+'/'+i)
          }
        }
        check(p.action==='r'&&p.inv>t&&p.h===0,'horizontal flight '+skin)

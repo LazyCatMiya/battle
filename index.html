@@ -1882,12 +1882,25 @@ const runShoulders=[
  [[130,149],[133,155],[135,149],[136,147],[136,157],[141,141]],
  [[140,154],[144,161],[148,150],[139,153],[145,159],[146,143]]
 ]
+// In the spring sheet two passing poses inherited a leg-shaped trailing
+// sash. Follow the mint hem and the back edge of the supporting calf.
+const springHem={
+ 2:new Path2D('M 0 183 L 83 183 L 91 180 L 96 186 L 101 190 L 108 195 L 108 213 L 0 213 Z'),
+ 5:new Path2D('M 0 180 L 75 180 L 81 176 L 91 176 L 94 181 L 98 185 L 103 188 L 103 193 L 99 201 L 91 210 L 0 210 Z')
+}
+for(const path of Object.values(springHem))path.rect(0,0,256,256)
 function runArms(i,w,C=ctx){
  const spring=run.skin===4,row=Number(spring)
  const [x,y]=runShoulders[row][i]
  const arm=[2,2,1,0,0,1][i]
  const scale=w/256*.75
- C.save();C.translate(-w/2+30*w/256,-w*.914+25*w/256)
+ C.save()
+ if(spring&&springHem[i]){
+   C.translate(-w/2,-w*.914);C.scale(w/256,w/256)
+   C.clip(springHem[i],'evenodd')
+   C.scale(256/w,256/w);C.translate(w/2,w*.914)
+ }
+ C.translate(-w/2+30*w/256,-w*.914+25*w/256)
  C.scale(scale,scale);C.translate(x,y)
  const base=()=>C.drawImage(actorImage('run'),i%3*256,Math.floor(i/3)*256,256,256,-40-x,-100/3-y,1024/3,1024/3)
  if(!spring&&arm===0){base();C.restore();return}
