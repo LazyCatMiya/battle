@@ -766,16 +766,16 @@ function foxInput(k){
    p.until=t;p.queue=null
  }
  if(p.until>t){
-   if(p.until-t<.23&&!(cd[k]>p.until))p.queue={k,end:p.until+.08}
+   if((p.until-t<.23||roam&&k==='r'&&p.action==='r')&&!(cd[k]>p.until))p.queue={k,end:p.until+.08}
  }else cast(k)
 }
 function foxCast(k,dir){
- if(k==='r'&&!p.fire){
+ if(k==='r'&&!roam&&!p.fire){
    text('完美格擋取得狐火',p.x,282-p.h,'#e9baff');return true
  }
  if(k==='e'||k==='r'){
    if(k==='r'){
-     p.fire--
+     if(!roam)p.fire--
      if(t<p.chainEnd)p.chainEnd=t+foxRules.chain
    }
    return false
@@ -972,7 +972,9 @@ function cast(k){
  if(b.entering||p.down||p.charm>t||airCombo()||cheer||!(k in cdMax)||t<(cd[k]||0)||p.until>t||mode!=='play')return
  let dir=sign(b.x-p.x)||1
  if(!isSoul()&&foxCast(k,dir))return
- cd[k]=t+(!isSoul()&&k==='r'?1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
+ const flight=!isSoul()&&k==='r'
+ if(flight&&roam)dir=face=axis()||face
+ cd[k]=t+(flight?(roam?0:1):cdMax[k]);p.dir=dir;p.at=t;p.action=k
  if(soulCast(k))return
  p.trail=[];p.released=false;if(k==='q')snd(530,.25,740);p.until=t+(gestures[k]?.times.at(-1)??(k==='w'?turn+.105:.32))
  if(k==='r'){
@@ -1767,7 +1769,7 @@ function drawControls(){
  for(const k in btn){
    const el=btn[k],fox=!isSoul()&&!menu.open&&mode==='play'
    const name=labels[k]||(fox&&k==='q'?['','靈掌','旋掌','幻玉'][nextPalm()]:el.dataset.label)
-   if(k==='r')el.style.opacity=fox&&!p.fire?'.56':''
+   if(k==='r')el.style.opacity=fox&&!roam&&!p.fire?'.56':''
    if(el.getAttribute('aria-label')!==name){
      el.querySelector('b').nextSibling.nodeValue=name
      el.setAttribute('aria-label',name)

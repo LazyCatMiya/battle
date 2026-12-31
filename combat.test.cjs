@@ -14,6 +14,10 @@ const {pathToFileURL}=require('node:url')
    const tap=k=>mobile?page.tap('[data-key="'+k+'"]'):page.keyboard.press(k==='jump'?'Space':k)
    await tap('jump')
    assert(await page.evaluate(()=>mode==='play'&&roam))
+   await tap('r')
+   await page.waitForTimeout(410)
+   assert(await page.evaluate(()=>p.x>700&&p.fire===0&&cd.r<=t))
+   await page.evaluate(()=>goRoom('garden'))
    if(mobile)await tap('q')
    else await page.keyboard.down('q')
    await page.waitForTimeout(750)
@@ -35,6 +39,14 @@ const {pathToFileURL}=require('node:url')
      }
      const tick=n=>{for(let i=0;i<Math.round(n*100);i++)update(.01);draw()}
      const tap=k=>{press(k);keys.delete(k)}
+     for(const room of Object.keys(areas)){
+       goRoom(room)
+       keys.add('a');tap('r');tick(.05);tap('r');keys.delete('a');tick(.61)
+       check(p.x===-28&&p.fire===0&&cd.r<=t,'free chained flight '+room)
+       keys.add('d');tap('r');keys.delete('d');tick(.34)
+       check(p.x===226&&p.fire===0,'reverse flight '+room)
+     }
+     goRoom('garden')
      setup();tap('r');check(!p.action,'empty R')
      tap('q');tick(.17);tap('q');tick(.34)
      check(stage.hp-b.hp===35,'two palms')
