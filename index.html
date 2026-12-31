@@ -1962,6 +1962,8 @@ function persist(){
 }
 function notifyWorld(msg){notice=msg;noticeEnd=t+2.5}
 function goRoom(room,x=480){
+ // Victory and save restoration also call goRoom for the current room.
+ if(room==='mirror'&&run.room!==room)run.nessieDefeated=false
  run.room=room;add(run.seen,room)
  story=-1;retry=false
  reset(areas[room].boss??2,heroHP());roam=true
@@ -1971,6 +1973,7 @@ function goRoom(room,x=480){
 function fight(){
  const room=areas[run.room]
  const mirror=run.room==='mirror'
+ if(mirror&&run.nessieDefeated)return
  if(!mirror&&(room.boss==null||!canChallenge(room.boss)||room.boss===2&&!unlocked()))return
  roam=false;retry=false
  reset(mirror?3:room.boss,mirror?100:heroHP());trial=mirror
@@ -1985,6 +1988,7 @@ function unlockOutfit(i){
  return true
 }
 function recordWin(){
+ if(trial)run.nessieDefeated=true
  if(isSoul()){
    if(!trial)run.soulHp=p.hp
    run.victories??={};run.victories[run.hero]??=[];add(run.victories[run.hero],level)
@@ -2114,7 +2118,7 @@ function door(){
  if(run.room==='garden')return ['palace',unlocked()?'進入朧月宮':'查看封印']
  if(run.room==='ash'&&isSoul())return null
  if(run.room==='ash')return ['ash',run.events.includes('ash')?'重溫祭火':'觸碰祭火']
- if(run.room==='mirror')return ['trial','挑戰尼斯湖雪怪']
+ if(run.room==='mirror')return run.nessieDefeated?null:['trial','挑戰尼斯湖雪怪']
  if(canChallenge(a.boss))return ['fight','挑戰'+stages[a.boss].name]
  return ['home','返回櫻月庭']
 }
@@ -2282,7 +2286,7 @@ function backdrop(){
 const gates=['garden','wind','forge','peak','mirror','ash']
 function arenaEntrance(a){
  const i=gates.indexOf(run.room),sealed=i===0&&!unlocked()
- const done=i===0?complete():i===5?run.events.includes('ash'):i===4?false:!canChallenge(a.boss)
+ const done=i===0?complete():i===5?run.events.includes('ash'):i===4?run.nessieDefeated:!canChallenge(a.boss)
  const size=i===0?334:350
  oval(480,466,size*.49,13,'#1a0a2b77')
  C.save()
@@ -2346,6 +2350,7 @@ function worldHud(){
  label(run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+run.won.length+' / 2',930,45,23,'#ffdfae','right')
  const action=door()?.[0]
  const detail=run.room==='ash'&&isSoul()?'僅璃花可觸碰祭火':run.room==='mirror'&&abs(p.x-summit)<95?'↑ 沿繩返回風竹渡':
+   run.room==='mirror'&&run.nessieDefeated?'雪怪已擊敗 · 離開再回來即可挑戰':
    run.room==='forge'&&abs(p.x-shrine)<100?'↑ 走入石階深處':
    run.room==='wind'&&abs(p.x-cliff)<77?'攀至繩頂後向正上方推':
    action==='path'?'向正上方推 ↑ 換區':
