@@ -1296,7 +1296,6 @@ function drawWall(x,pending){
    C.lineWidth=2;C.strokeStyle='#d8fff9';C.stroke()
  }
  C.restore()
- if(!pending&&h>185)label('風牆',x,175,20,'#92fff2')
 }
 function drawBlade(){
  const x=b.aim,age=t-b.go,u=clamp(1+age/.43,0,1)
@@ -1549,10 +1548,6 @@ function maidenArt(age){
    }else if(u<.84)f=1
  }else if(age>=3.47&&age<4.12)f=2
  else if(age>=4.28&&age<5.36)f=3
- if(age>=0){
-   const title=age<3?'貼貼三連擊  '+(b.beat+1)+' / 3':age<4.18?'惑心飛吻  ·  ↓ 蹲下':age<5.65?'青焰狐火  ·  移動閃避':'朧月歸形'
-   box(344,92,272,44,'#321545eb');label(title,480,122,22,'#ffcfff')
- }
  const x=b.x-b.side*[17,35,20,6][f],y=473-(age>=3&&age<3.47?44*sin(PI*(age-3)/.47):0)+222*(.914-[530,514,539,539][f]/627)
  if(f===1&&!soft){
    for(let i=3;i>0;i--){
@@ -1815,6 +1810,33 @@ function oval(x,y,r,h,c){C.fillStyle=c;C.beginPath();C.ellipse(x,y,r,h,0,0,PI*2)
 function label(s,x,y,size,c='white',align='center'){
  C.font='bold '+size+'px system-ui';C.textAlign=align;C.lineWidth=5;C.strokeStyle='#1b0e2d';C.strokeText(s,x,y);C.fillStyle=c;C.fillText(s,x,y)
 }
+// A single red pulse on the attacking sprite. No text or HUD cue.
+const unblockableMoves=new Set(['blade','quake','cleave','rain','moon','winter'])
+function dangerGlow(){
+ if(!unblockableMoves.has(b.move)||b.entering||loss||cheer||t>=b.go)return 0
+ const u=unit((t-b.begin)/(b.go-b.begin))
+ return soft?.54:.36+.64*sin(PI*u)**2
+}
+let redMask
+function drawEnemyFrame(sheet,sx,sy,x,y,w,h){
+ const glow=dangerGlow()
+ if(!glow){C.drawImage(sheet,sx,sy,256,256,x,y,w,h);return}
+ if(!redMask){
+   const canvas=document.createElement('canvas')
+   canvas.width=canvas.height=256
+   redMask=canvas.getContext('2d')
+ }
+ const g=redMask
+ g.clearRect(0,0,256,256)
+ g.drawImage(sheet,sx,sy,256,256,0,0,256,256)
+ g.save();g.globalCompositeOperation='source-atop'
+ g.fillStyle='rgba(255,20,45,'+(.42*glow)+')';g.fillRect(0,0,256,256);g.restore()
+ C.save()
+ C.shadowColor='rgba(255,0,28,'+glow+')'
+ C.shadowBlur=18*C.canvas.width/960
+ C.drawImage(g.canvas,x,y,w,h)
+ C.restore()
+}
 function sprite(name,i,cols,x,y,w,dir){
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(dir,1)
  C.drawImage(actorImage(name),i%cols*256,Math.floor(i/cols)*256,256,256,-w/2,-w*(name==='boss'?.885:.914),w,w);
@@ -1826,55 +1848,6 @@ function sprite(name,i,cols,x,y,w,dir){
    C.clip()
    C.drawImage(actorImage(name),256,0,256,256,-w/2,-w*.914,w,w)
  }
- C.restore()
-}
-// The meter times the boss windup, not the arrival of a ranged projectile.
-const guardMoves={
- fire:'低風刃',high:'高風刃',dash:'突進',rush:'焰翼突襲',spin:'大風車',
- cyclone:'龍捲風',maiden:'紫月化形',roll:'滾雪突進',bite:'獵食',flurry:'連環冰彈',lure:'傾城突襲'
-}
-const dangerMoves={
- blade:'落劍 · 橫移',quake:'裂地 · 跳起',cleave:'巨劍 · 離開劍痕',
- rain:'赤雷 · 移出紅區',moon:'尾獸玉 · E 或攀繩',winter:'冰封 · E 或離圈'
-}
-function guardClass(move){
- if(move in guardMoves)return 'guard'
- if(move in dangerMoves)return 'danger'
- return 'neutral'
-}
-function attackBanner(){
- if(isSoul()||!b.move||b.entering||loss||cheer||airCombo())return
- const m=b.move,kind=guardClass(m),guard=kind==='guard',danger=kind==='danger'
- const deadline=m==='lure'?b.go+b.travel:b.go
- if(t>=deadline&&(!guard||!['spin','maiden','cyclone','rush','dash','flurry','roll'].includes(m)))return
- if(m==='roll'&&b.fired||m==='rush'&&b.slashed)return
- const ready=m==='lure'&&deadline-t<=foxRules.lurePerfect-.015
- const color=ready?'#ffe495':guard?'#84ffea':danger?'#ff9b94':'#c6d6ff'
- const bg=guard?'#092d37f5':danger?'#460f25f5':'#222741f5'
- const title=ready?'現在按 W':guard?'可完美格擋':danger?'不可格擋':'風牆'
- let hint=guardMoves[m]||dangerMoves[m]||'阻擋靈球與飛吻'
- if(level===2&&m==='fire')hint='低火'
- if(level===2&&m==='high')hint='高火'
- if(m==='maiden'&&t>b.go+3)hint=t<b.go+4.3?'魅惑飛吻':'連環狐火'
- if(m==='spin')hint+=' · 每圈'
- if(m==='cyclone')hint+=' · 起手'
- C.save();C.translate(480,116)
- C.beginPath();C.roundRect(-214,-25,428,50,9)
- C.fillStyle=bg;C.fill();C.strokeStyle=color;C.lineWidth=1.5;C.stroke()
- C.save();C.translate(-186,0)
- if(guard){
-   C.beginPath();C.moveTo(0,-16);C.lineTo(14,-11);C.quadraticCurveTo(15,8,0,17)
-   C.quadraticCurveTo(-15,8,-14,-11);C.closePath();C.stroke()
-   label('W',0,5,15,color)
- }else if(danger){
-   C.rotate(PI/4);C.fillStyle='#bd2644';C.fillRect(-13,-13,26,26);C.strokeRect(-13,-13,26,26)
-   C.rotate(-PI/4);label('危',0,6,17,'#fff2cf')
- }else gleam(0,0,13,color)
- C.restore()
- label(title,-157,8,23,color,'left')
- box(-26,-12,1,24,color+'77')
- label(hint,94,8,22,'#fff7eb')
- if(t<deadline)box(-206,21,412*unit((t-b.begin)/(deadline-b.begin)),3,color)
  C.restore()
 }
 function draw(){
@@ -1919,9 +1892,6 @@ function draw(){
    }
  }
  if(pre&&b.move!=='lure'){
- let msg={spin:'大風車  ·  攀繩或 R 穿越',maiden:'紫月化形  ·  小心三連擊',rush:'焰翼突襲  ·  跳起或 E 打斷',moon:'尾獸玉  ·  攀繩或 E 打斷',blade:'天降巨劍  ·  橫移閃避',quake:'裂地  ·  跳起或攀繩',cleave:'巨劍  ·  離開劍痕',rain:'赤雷  ·  移出紅區',dash:'衝撞  ·  跳起或攀繩',fire:'低火  ·  空白鍵跳過',high:'高火  ·  ↓ 蹲下'}[b.move]
- if(level===0)msg={cyclone:'龍捲風  ·  跳過或 R 穿越',wall:'風牆  ·  擋 QWE，R 可穿越',fire:'低風刃  ·  跳過',high:'高風刃  ·  蹲下',dash:'疾風突刺  ·  跳起'}[b.move]
- if(isSoul()){box(339,92,282,46,'#35122ce6');label(msg,480,122,22,'#ffdbc2');box(339,134,282*z,4,'#ff746d')}
  if(['dash','fire','high'].includes(b.move)){let d=b.move==='dash'?sign(b.to-b.from):b.side
  for(let x=b.x+d*72;x>0&&x<960;x+=d*52)label(d>0?'»':'«',x,b.move==='high'?329:445,32,'#ff7565')}
  }
@@ -1947,7 +1917,11 @@ function draw(){
    const frame=age<-.14?0:age<0?1:age<b.travel?2:age<b.travel+.29?3:0
    const feet=[214,218,165,197][frame]
    sprite('rush-stage',frame,2,b.x,473+size*(.914-feet/256)-(frame===2?15:0),size,look)
- }else sprite(stage.art,pose,2,b.x,473+size*((level===2?.885:.914)-stage.feet[pose]/627),size,look)
+ }else{
+   C.save();C.translate(Math.round(b.x),Math.round(473+size*((level===2?.885:.914)-stage.feet[pose]/627)));C.scale(look,1)
+   drawEnemyFrame(actorImage(stage.art),pose%2*256,Math.floor(pose/2)*256,-size/2,-size*(level===2?.885:.914),size,size)
+   C.restore()
+ }
  if(b.stun>t)label('♥',b.x,185+6*sin(clock*7),37,colors.e)
  }
  if(pre&&b.move==='moon'){
@@ -2089,7 +2063,7 @@ function draw(){
  label(title,x,34,23,'#fff0ea','left');label(hp+' / '+m,x+w,34,19,'#fff','right')
  box(x,46,w,14,'#52405e');box(x,46,w*hp/m,14,c);box(x,46,w*hp/m,3,'#fffa')
  }
- if(!isSoul()&&!cheer&&!loss){foxHud();attackBanner()}
+ if(!isSoul()&&!cheer&&!loss)foxHud()
  if(cheer)drawCheer()
  label(Math.floor(total)+'s',402,49,24,'#ffdb98')
  }
@@ -2230,12 +2204,6 @@ function drawEntrance(){
  }
 }
 
-const snowHints={
- roll:'滾雪突進　·　跳過雪球',
- bite:'獵食　·　離開落點',
- flurry:'連環冰彈　·　持續移動',
- winter:'極夜冰封　·　離開冰圈或 E 打斷'
-}
 function snowStep(dt){
  if(b.stun>t||!b.move&&t<b.next)return
  if(!b.move){
@@ -2324,8 +2292,9 @@ function lakeSprite(x,y,scale,dir,pose,player=false){
  const foot=[435,425,431,472,381,468][pose]
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(dir,1)
  if(!player&&b.hit>t)C.filter='brightness(1.45)'
- C.drawImage(img['lake-stage'],pose%3*256,Math.floor(pose/3)*256,256,256,
-   Math.round(-width*.46),Math.round(-width*foot/512),Math.round(width),Math.round(width))
+ const sx=pose%3*256,sy=Math.floor(pose/3)*256,X=Math.round(-width*.46),Y=Math.round(-width*foot/512),w=Math.round(width)
+ if(player)C.drawImage(img['lake-stage'],sx,sy,256,256,X,Y,w,w)
+ else drawEnemyFrame(img['lake-stage'],sx,sy,X,Y,w,w)
  C.restore()
 }
 function shard(x,y,w,h,d){
@@ -2379,10 +2348,6 @@ function drawLakeBoss(){
  const a=t-b.go,z=unit((t-b.begin)/(b.go-b.begin)),m=b.move
  const dir=m?-b.side:sign(b.x-p.x)||1
  let leap=0,pose=0
- if(isSoul()&&m&&m!=='lure'&&a<0){
-   box(294,91,372,43,'#10204ced');label(snowHints[m],480,119,21,'#edffff')
-   box(294,131,372*z,4,frost)
- }
  if(m==='lure')pose=a<0?1:2
  if(m==='roll'){
    pose=b.fired?0:1

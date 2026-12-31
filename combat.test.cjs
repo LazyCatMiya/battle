@@ -39,8 +39,13 @@ const {pathToFileURL}=require('node:url')
      }
      const tick=n=>{for(let i=0;i<Math.round(n*100);i++)update(.01);draw()}
      const tap=k=>{press(k);keys.delete(k)}
-     for(const boss of stages)for(const move of boss.moves)
-       check((guardClass(move)==='neutral')===(move==='wall'),'boss cue '+move)
+     setup()
+     for(const move of [...stages.flatMap(stage=>stage.moves),'lure']){
+       b.move=move;b.begin=0;b.go=1;t=.5
+       const danger=['blade','quake','cleave','rain','moon','winter'].includes(move)
+       check((dangerGlow()>0)===danger,'red warning '+move)
+       t=1;check(!dangerGlow(),'warning ends on release '+move)
+     }
      for(const room of Object.keys(areas)){
        goRoom(room)
        keys.add('a');tap('r');tick(.05);tap('r');keys.delete('a');tick(.61)
