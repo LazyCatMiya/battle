@@ -749,12 +749,20 @@ function release(){
  if(k==='q')snd(760,.2,1120);else{burst(sx,sy,colors[k],7);snd(880,.15,1320)}
 }
 // 璃花 only. All windows use simulation seconds, including pauses.
-const foxRules={chain:1.2,perfect:.15,block:.45,range:276,sweet:38,heal:5}
+const foxRules={chain:1.2,perfect:.24,lurePerfect:.32,block:.45,range:276,sweet:38,heal:5}
 function nextPalm(){return t<p.chainEnd?p.chain+1:1}
+function perfectWindow(){
+ return b.move==='lure'&&!b.fired?foxRules.lurePerfect:foxRules.perfect
+}
 function foxInput(k){
  if(p.down||p.charm>t||airCombo()||b.entering)return
- // A connected palm may transition into a guard. Startup still commits.
- if(k==='w'&&p.action==='palm'&&p.released&&t>=(cd.w||0)){
+ // Guard can interrupt recovery once the palm, orb or kiss has left the hand.
+ if(k==='w'&&['palm','q','e'].includes(p.action)&&t>=(cd.w||0)){
+   if(!p.released){
+     const releaseAt=p.at+(p.action==='palm'?(p.chain===1?.115:.17):gestures[p.action].times[3])
+     if(releaseAt-t<=.10)p.queue={k,end:releaseAt+.08}
+     return
+   }
    p.until=t;p.queue=null
  }
  if(p.until>t){
@@ -835,7 +843,7 @@ function jadeStep(s,dt){
 }
 function foxBlock(damage){
  if(isSoul()||p.action!=='w'||t-p.at>foxRules.block||t<p.inv)return false
- const perfect=t-p.at<=foxRules.perfect
+ const perfect=t-p.at<=perfectWindow()+1e-8
  const tint=perfect?'#ffe697':'#a3dfff'
  burst(p.x,375-p.h,tint,perfect?25:9)
  if(!perfect){
@@ -901,8 +909,9 @@ function lureStep(){
  const target=clamp(b.aim-b.side*69,70,890)
  b.x=b.from+(target-b.from)*unit(age/b.travel)
  if(!b.fired&&age>=b.travel){
-   b.fired=true;burst(b.x+b.side*68,380,colors.e,15)
+   burst(b.x+b.side*68,380,colors.e,15)
    if(abs(p.x-b.x)<=124&&p.h<124)contact()
+   b.fired=true
  }
  if(age>b.travel+.44){b.move='';b.next=t+.64}
  return true
@@ -912,7 +921,7 @@ function foxEffects(){
    label('♥',b.x,187+sin(t*9)*5,32,colors.e)
    if(b.move==='lure'){
      const u=unit((t-b.begin)/(b.go+b.travel-b.begin))
-     const ready=b.go+b.travel-t<=foxRules.perfect
+     const ready=b.go+b.travel-t<=foxRules.lurePerfect-.015
      box(335,92,290,45,'#35122ce6')
      label(ready?'W 旋守！':'♥ 傾城突襲 · 接觸時 W',480,122,22,ready?'#ffe897':'#ffcada')
      box(335,133,290*u,4,ready?'#ffe897':'#ff92b8')
@@ -925,7 +934,7 @@ function foxEffects(){
    const flash=p.flash>t,age=t-p.at
    if(flash||age<foxRules.block){
      C.save();C.translate(p.x,y)
-     C.strokeStyle=flash?'#ffe79d':age<=foxRules.perfect?'#fff4cf':'#90deff'
+     C.strokeStyle=flash?'#ffe79d':age<=perfectWindow()?'#fff4cf':'#90deff'
      C.lineWidth=flash?5:2
      for(let i=0;i<3;i++){
        const a=i*PI*2/3+(soft?0:age*9)
@@ -1333,6 +1342,7 @@ function update(dt){
  }else if(!p.down&&!airCombo())move(dt)
  palmStep()
  release()
+ if(!isSoul()&&p.released&&p.queue?.k==='w'&&p.queue.end>=t&&['palm','q','e'].includes(p.action))foxInput('w')
  const charging=lureStep()
  if(!charging&&trial)snowStep(dt)
  else if(!charging&&t>b.stun){

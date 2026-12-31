@@ -47,6 +47,9 @@ const {pathToFileURL}=require('node:url')
      setup();tap('q');tick(.32);tap('q');tick(.2);tap('w');tick(.09);harm(18)
      check(p.fire===1&&p.hp===60&&nextPalm()===3,'palm cancel + parry')
      tap('r');tick(.33);check(p.fire===0&&p.x>b.x&&nextPalm()===3&&stage.hp-b.hp===125,'dash preserve')
+     setup();tap('w');tick(.24);harm(20);check(p.hp===60&&p.fire===1,'240ms parry')
+     setup();tap('q');tick(.08);tap('w');tick(.06);harm(20)
+     check(p.fire===1&&stage.hp-b.hp===15,'guard buffered into palm recovery')
      setup();tap('w');tick(.25);harm(20);check(p.hp===55&&!p.fire,'chip')
      setup();tap('w');tick(.48);harm(20);check(p.hp===40&&!p.fire,'late')
      setup();for(let i=0;i<4;i++){tap('w');tick(.04);contact(20,i);contact(20,i)}
@@ -73,7 +76,7 @@ const {pathToFileURL}=require('node:url')
      for(let i=0;i<4;i++){
        setup(i);p.x=160;b.x=755;tap('e');tick(1.16)
        check(b.move==='lure','charm '+i)
-       tick(b.go+b.travel-t-.09);tap('w');tick(.16)
+       tick(b.go+b.travel-t-.30);tap('w');tick(.36)
        check(p.fire===1&&p.hp===60&&abs(p.x-b.x)<100,'lure parry '+i)
        tick(.65);check(!b.move,'lure recovery')
      }
