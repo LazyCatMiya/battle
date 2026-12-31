@@ -1909,7 +1909,7 @@ function journal(tab='map'){
        el.style.setProperty('--dye',['#ffbdd7','#ff926c','#9beaff','#ff93a2'][i])
        const c=document.createElement('canvas');c.width=140;c.height=216
        const g=c.getContext('2d');g.imageSmoothingEnabled=false
-       g.drawImage(img[['wide-garden','wide-ash','wide-mirror','wide-garden'][i]],840,45,300,462,0,0,140,216)
+       g.drawImage(img[['wide-garden','wide-ash','wide-mirror','wide-ash'][i]],840,45,300,462,0,0,140,216)
        g.fillStyle='#160e2b80';g.fillRect(0,0,140,216)
        g.drawImage(actorImage('idle',i),29,26,140,216,0,0,140,216)
        el.append(c)
