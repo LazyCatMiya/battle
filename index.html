@@ -840,101 +840,37 @@ function flightProgress(age){
  const u=unit(age/flightTime.travel)
  return u*(2-u)
 }
-function flightHeight(u){return soft?0:12*sin(PI*u)}
-// Project the near shoulder, cheek, trailing hair and sleeve around the
-// longitudinal axis. Cache pixel-art poses separately for each costume.
-const flightFrames=new WeakMap()
-function bankFrame(src,u){
- let cache=flightFrames.get(src)
- if(!cache){
-   const tile=document.createElement('canvas')
-   tile.width=tile.height=256
-   const g=tile.getContext('2d')
-   g.drawImage(src,512,256,256,256,0,0,256,256)
-   cache={pixels:new Uint32Array(g.getImageData(0,0,256,256).data.buffer),frames:[]}
-   flightFrames.set(src,cache)
- }
- const i=soft?0:Math.round(u*24)
- if(cache.frames[i])return cache.frames[i]
- const frame=document.createElement('canvas')
- frame.width=frame.height=256
- const g=frame.getContext('2d'),image=g.createImageData(256,256)
- const out=new Uint32Array(image.data.buffer)
- for(let x=0;x<256;x++){
-   const s=i/24,lag=.15*(1-x/256)
-   const phase=unit((s-lag)/(1-lag))
-   const roll=.8*sin(2*PI*phase)*sin(PI*phase)**.55*(1-.64*unit((x-153)/48))
-   const axis=136-(x-128)*.19
-   const arm=1-unit(abs(x-126)/75)
-   const depth=9+21*arm
-   const c=cos(roll*.64),z=sin(roll)
-   for(let y=0;y<256;y++){
-     const h=y-axis
-     const near=depth*Math.max(0,1-h*h/8600)
-     const row=Math.round(axis+h*c+near*z)
-     if(row<0||row>=256)continue
-     const pixel=cache.pixels[y*256+x]
-     if(!pixel)continue
-     out[row*256+x]=pixel
-     if(row>0&&!out[(row-1)*256+x]&&cache.pixels[(y-1)*256+x])out[(row-1)*256+x]=pixel
-   }
- }
- g.putImageData(image,0,0)
- return cache.frames[i]=frame
-}
-function drawFlight(u){
- const [tint,edge]=silk[run.skin]
- const roll=soft?0:sin(2*PI*u)
- C.save();C.translate(p.x,382-p.h-flightHeight(u));C.scale(p.dir,1)
- C.rotate(-.16*roll)
- // The ribbon passes alternately behind and in front of the torso.
- function ribbon(front){
-   if(soft)return
-   C.save();C.globalAlpha=.83*sin(PI*u)
-   for(let j=0;j<44;j++){
-     const a=j*.155-u*2*PI
-     if((cos(a)>0)!==front)continue
-     C.strokeStyle=front?edge:tint;C.lineWidth=front?2.6:4
-     C.beginPath();C.moveTo(42-j*3,50*sin(a))
-     C.lineTo(39-j*3,50*sin(a+.155));C.stroke()
-   }
-   C.restore()
- }
- ribbon(false)
- C.drawImage(bankFrame(actorImage('motion'),u),-83,-85,166,166)
- ribbon(true)
- C.restore()
+// Keep the original silhouette fixed throughout travel and recovery.
+function drawFlight(){
+ const w=actorSize('motion',5)
+ sprite('motion',5,3,p.x,382-p.h+w*(.914-131/256),w,p.dir)
 }
 function flightWake(){
  const f=p.flight
  if(!f||soft)return
  const age=t-f.at,end=flightTime.pose+flightTime.fade
  if(age>=end)return
- const u=unit(age/flightTime.pose),fade=unit((end-age)/flightTime.fade)
  const lead=f.from+(f.to-f.from)*flightProgress(age)
- const length=Math.min(314,abs(lead-f.from)+25)
+ const span=Math.min(260,abs(lead-f.from))
+ if(span<1)return
  const [rose,light]=silk[run.skin]
- C.save();C.translate(lead,387-f.h-flightHeight(u));C.scale(f.dir,1)
- C.globalAlpha=fade
- halo(-35,-10,97,rose)
- for(let i=-2;i<=2;i++){
-   const end=-length*(1-.064*abs(i)),dy=i*19
-   const swish=sin(age*13+i*.9)*23+36*(1-2*u)
-   const g=C.createLinearGradient(end,0,0,0)
-   g.addColorStop(0,rose+'00');g.addColorStop(.25,rose+'8c')
-   g.addColorStop(.74,rose);g.addColorStop(1,light)
-   C.beginPath();C.moveTo(end,dy+swish)
-   C.bezierCurveTo(end*.64,dy-swish,end*.42,dy*1.5-25,-6,dy*.45-8)
-   C.bezierCurveTo(end*.46,dy*1.5+3,end*.68,dy-swish,end,dy+swish)
+ const fade=unit(span/90)*unit((end-age)/(end-flightTime.travel))
+ C.save();C.translate(lead,382-f.h);C.scale(f.dir,1)
+ const g=C.createLinearGradient(-span,0,0,0)
+ g.addColorStop(0,rose+'00');g.addColorStop(.65,rose+'ae');g.addColorStop(1,light)
+ C.globalAlpha=fade*.78
+ for(let i=-1;i<=1;i++){
+   const x=-span*(1-.12*abs(i)),y=i*20
+   C.beginPath();C.moveTo(x,y*1.3+6)
+   C.quadraticCurveTo(x*.45,y-9,-19,y*.7)
+   C.quadraticCurveTo(x*.45,y+10,x,y*1.3+6)
    C.fillStyle=g;C.fill()
-   C.lineWidth=1.4;C.strokeStyle=light+'ad';C.stroke()
  }
- for(let i=0;i<15;i++){
-   const z=(i*.618+age*.7)%1,x=-length*z,y=sin(i*13)*50-10+age*22
-   C.globalAlpha=fade*unit((1-z)*3)
-   if(i%3===0)gleam(x,y,4+i%7,light)
-   else if(run.skin===2)gleam(x,y,4+i%4,'#edffff')
-   else petal(x,y,6+i%5,age*8+i,i%2?light:rose)
+ for(let i=1;i<=6;i++){
+   const x=-span*i/7,y=sin(i*13)*34+8
+   C.globalAlpha=fade*(1-i/9)
+   if(i%2||run.skin===2)gleam(x,y,5,light)
+   else petal(x,y,8,i,rose)
  }
  C.restore()
 }
@@ -1140,7 +1076,7 @@ function foxEffects(){
      if(t>=b.go)for(let i=1;i<=4;i++)box(b.x-b.side*i*24,325+i*22,-b.side*(28+i*7),4,'#ff90c3aa')
    }
  }
- const y=378-p.h-(p.action==='r'?flightHeight(unit((t-p.at)/flightTime.pose)):0)
+ const y=378-p.h
  spiritWard(y)
  if(p.action==='palm'){
    const q=palmPoint(),u=unit((t-p.at)/(p.until-p.at))
@@ -1850,7 +1786,7 @@ function draw(){
  oval(p.x,475,Math.max(14,62-p.h*.17),p.action==='r'?7:10,'#190f3899')
  if(!isSoul()&&!loss&&!cheer)flightWake()
  if(isSoul())soulDraw()
- else if(p.action==='r'&&!loss&&!cheer)drawFlight(unit((t-p.at)/flightTime.pose))
+ else if(p.action==='r'&&!loss&&!cheer)drawFlight()
  else{
  let name='idle',f=[0,1,2,3,2,4,5,1,2,4][Math.floor(clock*4)%10],cols=3,y=473-p.h,u=clamp((t-p.at)/(p.until-p.at),0,.999)
  let facing=b.entering?1:axis()||dir
