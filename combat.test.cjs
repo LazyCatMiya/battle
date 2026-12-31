@@ -39,6 +39,8 @@ const {pathToFileURL}=require('node:url')
      }
      const tick=n=>{for(let i=0;i<Math.round(n*100);i++)update(.01);draw()}
      const tap=k=>{press(k);keys.delete(k)}
+     for(const boss of stages)for(const move of boss.moves)
+       check((guardClass(move)==='neutral')===(move==='wall'),'boss cue '+move)
      for(const room of Object.keys(areas)){
        goRoom(room)
        keys.add('a');tap('r');tick(.05);tap('r');keys.delete('a');tick(.61)
@@ -71,8 +73,9 @@ const {pathToFileURL}=require('node:url')
        }
      }
      setup();p.chain=2;p.chainEnd=1;keys.add('a');tap('q');keys.delete('a')
-     tick(.12);check(p.x===380&&windup(pose()).x<p.x+100&&windup(pose()).x>p.x,'reverse windup')
-     tick(.14);check(p.x===380&&shots.some(s=>s.jade&&s.dir===-1&&s.x<p.x),'reverse throw')
+     tick(.24);check(!p.released&&p.x===380&&windup(pose()).x<p.x+100&&windup(pose()).x>p.x,'reverse windup')
+     tick(.11);check(!p.released,'Q3 still turning')
+     tick(.03);check(p.x===380&&shots.some(s=>s.jade&&s.dir===-1&&s.x<p.x),'reverse throw')
      setup();tap('r');check(!p.action,'empty R')
      tap('q');tick(.17);tap('q');tick(.34)
      check(stage.hp-b.hp===35&&p.hitStop===.055,'two palms with heavy impact')
@@ -95,7 +98,8 @@ const {pathToFileURL}=require('node:url')
      setup();tap('w');tick(.25);harm(20);check(p.hp===55&&!p.fire,'chip')
      setup();tap('w');tick(.48);harm(20);check(p.hp===40&&!p.fire,'late')
      setup();for(let i=0;i<4;i++){tap('w');tick(.04);contact(20,i);contact(20,i)}
-     tick(.4);check(p.hp===65&&p.fire===3&&stage.hp-b.hp===18,'overflow')
+     tick(.18);check(p.mists?.length===1&&p.hp===65,'mist does not delay healing')
+     tick(.22);check(p.hp===65&&p.fire===3&&stage.hp-b.hp===18,'overflow')
      tap('r');tick(.5);tap('r');check(p.fire===2,'R cooldown')
      tick(.52);tap('r');tick(1.02);tap('r');tick(.35);check(p.fire===0,'three dashes')
      setup();p.x=50;b.x=135;tap('q');tick(.3);tap('q');tick(.38);tap('q');tick(.9)
