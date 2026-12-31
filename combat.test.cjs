@@ -85,6 +85,22 @@ const {pathToFileURL}=require('node:url')
        tap('r');tick(.03);sampleFlight();tick(.15);sampleFlight();tick(.11);tick(.1);sampleFlight()
        for(const key of ['face','hand','hair'])
          check(new Set(poses.map(v=>v[key])).size===(key==='hair'?3:1),'flight '+key+' '+skin)
+       // The tip must occupy the open space above the hem on the last cel.
+       const tip=surface.getImageData(31,53,10,9).data
+       check(tip.filter((v,i)=>i%4===3&&v>180).length>25,'visible settling tail '+skin)
+       if(skin===1||skin===4){
+         surface.canvas.height=256
+         const feet=()=>surface.getImageData(0,180,256,76).data
+         for(let i=0;i<6;i++){
+           surface.clearRect(0,0,256,256)
+           surface.drawImage(actorImage('run'),i%3*256,Math.floor(i/3)*256,256,256,0,0,256,256)
+           const original=feet()
+           surface.clearRect(0,0,256,256)
+           surface.save();surface.translate(128,256*.914);runArms(i,256,surface);surface.restore()
+           const after=feet()
+           check(original.every((v,j)=>j%4!==3||Math.abs(v-after[j])<=1),'running feet '+skin+'/'+i)
+         }
+       }
        check(p.action==='r'&&p.inv>t&&p.h===0,'horizontal flight '+skin)
        tick(.06);check(p.action==='r'&&p.inv<=t&&p.x===p.to,'unprotected settle '+skin)
        tick(.09);check(!p.action,'flight end '+skin)
