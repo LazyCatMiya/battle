@@ -887,6 +887,11 @@ const windRows=[
  [ 735,964,[0,407,824],366,848,130,95,194,867],
  [ 973,1201,[0,411,827],360,1093,134,96,122,1102]
 ]
+// The face patch was enlarged inside the atlas. Undo that enlargement at the
+// idle sprite's display scale and keep the eye on its original flight path.
+const flightFaceScale=1.65
+const flightAtlasScale=actorSize('idle',0)/(256*flightFaceScale)
+const flightEyeLead=62,flightEyeRise=7
 const flightLayers=[]
 function flightLayer(skin){
  if(flightLayers[skin])return flightLayers[skin]
@@ -904,7 +909,7 @@ function flightLayer(skin){
  if(skin===4)C.drawImage(img['flight-spring'],-30,965,479,240)
  else C.drawImage(img['flight-wind'],12,top,394,bottom-top,12,top,394,bottom-top)
  // Same restful eye, eyebrow and cheek as the costume's idle sprite.
- C.translate(eyeX,eyeY);C.scale(1.65,1.65)
+ C.translate(eyeX,eyeY);C.scale(flightFaceScale,flightFaceScale)
  C.beginPath();C.moveTo(-12,-2);C.lineTo(1,-14);C.lineTo(6,-13)
  C.lineTo(9,0);C.lineTo(13,5);C.lineTo(8,14);C.lineTo(-6,14);C.lineTo(-12,7)
  C.closePath();C.clip()
@@ -916,9 +921,10 @@ function drawFlight(C=ctx){
  // Lift, float, then settle. Reuse the middle height to soften the return.
  const frame=soft?0:age<.09?0:age<.22?1:age<.32?0:2
  const [top,bottom,origins,eyeX,eyeY]=windRows[skin]
- const scale=actorSize('motion',5)/406
- C.save();C.translate(Math.round(p.x),Math.round(382-p.h));C.scale(p.dir*scale,scale)
- C.translate(151-eyeX,-17-eyeY)
+ C.save()
+ C.translate(Math.round(p.x)+p.dir*flightEyeLead,Math.round(382-p.h)-flightEyeRise)
+ C.scale(p.dir*flightAtlasScale,flightAtlasScale)
+ C.translate(-eyeX,-eyeY)
  C.imageSmoothingEnabled=true
  const {canvas,moving}=flightLayer(skin)
  C.save();C.clip(moving,'evenodd')
