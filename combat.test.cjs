@@ -70,7 +70,21 @@ const {pathToFileURL}=require('node:url')
      }
      for(let skin=0;skin<outfits.length;skin++){
        run.skin=skin;goRoom('garden')
-       tap('r');tick(.03);tick(.15);tick(.11);tick(.1)
+       const poses=[]
+       const surface=document.createElement("canvas").getContext("2d",{willReadFrequently:true})
+       const sampleFlight=()=>{
+         const C=surface
+         C.save();C.resetTransform();C.clearRect(0,0,200,160)
+         C.translate(100-Math.round(p.x),80-382);drawFlight(C);C.restore()
+         const pixels=(x,y,w,h)=>C.getImageData(x,y,w,h).data.join()
+         const [, , ,eyeX,eyeY,,,handX,handY]=windRows[skin]
+         const scale=actorSize('motion',5)/406
+         const hand=pixels(100+(151+handX-eyeX)*scale+3,80+(handY-eyeY-17)*scale+2,10,4)
+         poses.push({face:pixels(151,62,20,22),hand,hair:pixels(55,32,50,33)})
+       }
+       tap('r');tick(.03);sampleFlight();tick(.15);sampleFlight();tick(.11);tick(.1);sampleFlight()
+       for(const key of ['face','hand','hair'])
+         check(new Set(poses.map(v=>v[key])).size===(key==='hair'?3:1),'flight '+key+' '+skin)
        check(p.action==='r'&&p.inv>t&&p.h===0,'horizontal flight '+skin)
        tick(.06);check(p.action==='r'&&p.inv<=t&&p.x===p.to,'unprotected settle '+skin)
        tick(.09);check(!p.action,'flight end '+skin)
