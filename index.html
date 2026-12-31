@@ -1963,7 +1963,10 @@ function persist(){
 function notifyWorld(msg){notice=msg;noticeEnd=t+2.5}
 function goRoom(room,x=480){
  // Victory and save restoration also call goRoom for the current room.
- if(room==='mirror'&&run.room!==room)run.nessieDefeated=false
+ if(run.room!==room){
+   run.bossDefeated=false
+   run.nessieDefeated=false
+ }
  run.room=room;add(run.seen,room)
  story=-1;retry=false
  reset(areas[room].boss??2,heroHP());roam=true
@@ -1989,6 +1992,10 @@ function unlockOutfit(i){
 }
 function recordWin(){
  if(trial)run.nessieDefeated=true
+ else{
+   run.bossDefeated=true
+   cheer.firstClear=level===2&&!complete()
+ }
  if(isSoul()){
    if(!trial)run.soulHp=p.hp
    run.victories??={};run.victories[run.hero]??=[];add(run.victories[run.hero],level)
@@ -2004,10 +2011,10 @@ function recordWin(){
  persist()
 }
 function finishWin(){
- const challenge=trial&&cheer.newSkin
+ const challenge=trial&&cheer.newSkin,firstClear=cheer.firstClear
  goRoom(run.room,380)
  if(challenge){story=0;updateUse();snd(660,.55,1320)}
- else if(run.room==='peak'&&!isSoul())notifyWorld('櫻月庭右側 · 靈魂水晶已甦醒')
+ else if(firstClear)notifyWorld('王門已重開 · 櫻月庭右側的靈魂水晶已甦醒')
 }
 function award(i){
  notifyWorld('已換上'+outfits[i]+(i===1?'　到換裝鏡領取完整紅衣':''))
@@ -2120,7 +2127,7 @@ function door(){
  if(run.room==='ash')return ['ash',run.events.includes('ash')?'重溫祭火':'觸碰祭火']
  if(run.room==='mirror')return run.nessieDefeated?null:['trial','挑戰尼斯湖雪怪']
  if(canChallenge(a.boss))return ['fight','挑戰'+stages[a.boss].name]
- return ['home','返回櫻月庭']
+ return null
 }
 function updateUse(){
  const option=!crossing&&roam&&story<0&&mode==='play'?door():null
@@ -2147,7 +2154,6 @@ function interact(){
  if(a==='descend')transfer('wind',cliff,-1)
  if(a==='stair')transfer('ash',-420)
  if(a==='path')crossPath()
- if(a==='home')transfer('garden',480)
  if(a==='palace'){
    if(unlocked())transfer('peak',195)
    else notifyWorld('解除封印須擊敗'+stages.slice(0,2).filter((_,i)=>!run.won.includes(i)).map(s=>s.name).join('與'))
@@ -2285,8 +2291,9 @@ function backdrop(){
 }
 const gates=['garden','wind','forge','peak','mirror','ash']
 function arenaEntrance(a){
+ if(a.boss!=null&&!canChallenge(a.boss))return
  const i=gates.indexOf(run.room),sealed=i===0&&!unlocked()
- const done=i===0?complete():i===5?run.events.includes('ash'):i===4?run.nessieDefeated:!canChallenge(a.boss)
+ const done=i===5?run.events.includes('ash'):i===4&&run.nessieDefeated
  const size=i===0?334:350
  oval(480,466,size*.49,13,'#1a0a2b77')
  C.save()
@@ -2354,11 +2361,12 @@ function worldHud(){
    run.room==='forge'&&abs(p.x-shrine)<100?'↑ 走入石階深處':
    run.room==='wind'&&abs(p.x-cliff)<77?'攀至繩頂後向正上方推':
    action==='path'?'向正上方推 ↑ 換區':
+   a.boss!=null&&!canChallenge(a.boss)?(complete()?'已擊敗 · 離開再回來即可挑戰':'已平定 · 擊敗朧月妖狐後王門重開'):
    action==='palace'&&!unlocked()?'↑ 查看封印':
    action==='spring'?(run.owned.includes(4)?'↑ 泡湯並換上靈泉白梅':'↑ 查看靈泉'):
    action==='wardrobe'?'↑ 開啟換裝鏡':
    action==='fight'||action==='trial'||action==='palace'&&unlocked()&&canChallenge(2)?'單獨按 ↑ 進入挑戰':
-   run.room==='garden'&&complete()?'':run.room==='garden'?(unlocked()?'中央鳥居通往朧月宮':'到左右出口單獨按 ↑ 換區'):a.boss!=null?(!canChallenge(a.boss)?'已平定':stages[a.boss].name):run.room==='mirror'?(p.x>140?'尼斯湖雪怪 · 獨立生命':'沿左側木台的繩索下山'):'殘火隨風而起'
+   run.room==='garden'&&complete()?'':run.room==='garden'?(unlocked()?'中央鳥居通往朧月宮':'到左右出口單獨按 ↑ 換區'):a.boss!=null?stages[a.boss].name:run.room==='mirror'?(p.x>140?'尼斯湖雪怪 · 獨立生命':'沿左側木台的繩索下山'):'殘火隨風而起'
  box(0,486,960,54,'#110a24da')
  box(24,511,146,3,'#89708e')
  box(24+(p.x+margin)/2160*146-4,508,8,9,a.color)
@@ -2417,7 +2425,7 @@ function journal(tab='map'){
    }
    body.innerHTML='<div class="atlas"><div>'+node('peak')+'</div><div class="cross">'+node('wind')+node('garden')+node('forge')+'</div><div class="hidden-path">'+['mirror','ash'].map(id=>run.seen.includes(id)?node(id):'<span></span>').join('')+'</div></div>'
    const note=document.createElement('p')
-   note.textContent=(run.won.includes(2)?'主線完成，自由探索。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'左右兩區經櫻月庭相連。在出口或旗幟間單獨按 ↑ 進入。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
+   note.textContent=(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'左右兩區經櫻月庭相連。在出口或旗幟間單獨按 ↑ 進入。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
    body.append(note)
  }else if(tab==='skins'){
    const painting=document.createElement('img')
@@ -2604,7 +2612,8 @@ const soulIndex=()=>complete()?souls.findIndex(v=>v.id===run.hero):-1
 const isSoul=()=>soulIndex()>=0
 const heroName=()=>isSoul()?stages[soulIndex()].name:'璃花'
 const heroHP=()=>isSoul()?run.soulHp:run.hp
-const canChallenge=i=>isSoul()||!run.won.includes(i)
+// Story victories unlock rematches permanently. A win closes only the current room's gate.
+const canChallenge=i=>(complete()||!run.won.includes(i))&&!(areas[run.room].boss===i&&run.bossDefeated)
 const byCrystal=()=>complete()&&roam&&mode==='play'&&run.room==='garden'&&abs(p.x-crystalX)<70&&!p.h
 const maiden=()=>isSoul()&&run.hero==='fox'&&run.maiden===true
 function titleRole(){
