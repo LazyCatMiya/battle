@@ -19,12 +19,14 @@ nav svg{display:none}
  header{padding:0 0 10px}header button{font-size:13px;padding:9px 10px;min-height:40px}strong{font-size:clamp(13px,4vw,20px);letter-spacing:0}
  nav{display:flex;justify-content:space-between;align-items:center;margin:clamp(12px,6dvh,50px) 0 14px;gap:0;touch-action:none;-webkit-touch-callout:none}
  .directions,.skills{display:grid;touch-action:none;gap:5px}
- .directions{grid-template:repeat(3,var(--unit))/repeat(3,var(--unit));position:relative;background:radial-gradient(circle,#473152 0 12%,#221936 13% 46%,#634461 47%,transparent 48%)}
+ .directions{grid-template:repeat(3,var(--unit))/repeat(3,var(--unit));position:relative;border-radius:50%;background:radial-gradient(circle,#171126 0 32%,#362240 33%,#271935 60%,#503453 69%,#d19ac5 70%,transparent 71%);box-shadow:0 4px 12px #0a061a}
  .skills{width:calc(3 * var(--unit) + 10px);grid-template:repeat(2,calc(var(--unit) + 9px)) var(--unit)/1fr 1fr;gap:7px}
  nav button{order:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(11px,1.55dvh,14px);grid-area:auto;padding:0;min-width:0;line-height:1.1;--c:#ff9cc6;--tone:color-mix(in srgb,var(--c) 38%,#201739);background:linear-gradient(#ffffff12,transparent 65%),radial-gradient(ellipse at top,var(--tone),#20172e 90%);border:1.5px solid color-mix(in srgb,var(--c) 70%,#241631);border-radius:18px;box-shadow:inset 0 2px #ffffff1a,0 3px #070511;-webkit-tap-highlight-color:transparent}
  nav b{display:none}nav svg{display:block;width:clamp(23px,calc(var(--unit)*.52),34px);height:auto;fill:#fff7f4;filter:drop-shadow(0 2px 2px #140b28);pointer-events:none}
- .directions button{--c:#e8bded;border-radius:30%;font-size:0}
- .directions:before{content:"✿";grid-area:2/2;align-self:center;color:#f6b8d6;font-size:20px;text-align:center;pointer-events:none}
+ .directions button,.directions button.held,.directions button:active{background:none;box-shadow:none;border:0;font-size:0;pointer-events:none;color:#f2dae9}
+ .directions button.held svg{fill:#ffcf86;filter:drop-shadow(0 0 6px #ff9a68)}
+ .directions svg{width:40%;fill:#edc9df}
+ .directions:before{content:"✿";grid-area:2/2;display:grid;place-items:center;position:relative;z-index:1;inset:-5%;width:110%;height:110%;background:radial-gradient(circle at 40% 20%,#b177a4,#613f71 66%,#442847);box-shadow:inset 0 2px 3px #ffe0ec80,0 3px 9px #0f0a20;border-radius:50%;border:1px solid #ffbdd9;color:#ffe2f1;font-size:calc(var(--unit)*.54);pointer-events:none;transform:translate(var(--dx,0px),var(--dy,0px))}
  .directions [data-key=up],.directions [data-key=down]{font-size:10px;gap:0}
  .directions [data-key=up] svg,.directions [data-key=down] svg{width:44%}
  .directions [data-key=up]{grid-area:1/2}
@@ -35,7 +37,7 @@ nav svg{display:none}
  .skills [data-key=jump]{grid-column:span 2;flex-direction:row;gap:7px;font-size:15px;--c:#ffc4dc}
  nav button.held,nav button:active{background:var(--tone);border-color:white;box-shadow:inset 0 0 12px var(--c),0 0 9px var(--tone);transform:translateY(2px)}
  nav i{background:#110929c9;color:var(--c);font-size:20px;pointer-events:none}
- footer{display:block;font-size:0}footer:after{content:"滑動十字鍵移動　·　↑ 攀繩　↓ 蹲下　·　長按幻玉連發";font-size:clamp(10px,2.7vw,14px)}
+ footer{display:block;font-size:0}footer:after{content:"斜上推可跳接繩　·　↓ 蹲下　·　長按幻玉連發";font-size:clamp(10px,2.7vw,14px)}
 }
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-height:530px),(orientation:landscape) and (max-width:860px){
  main{--unit:clamp(44px,min(5.9vw,13dvh),68px);--side:calc(3 * var(--unit) + 10px);display:grid;width:min(100%,1440px);grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:6px;align-items:center}
@@ -50,6 +52,7 @@ nav svg{display:none}
  aside small{display:none}aside p{margin:3px 0 6px}
  aside.lost{padding-top:4%}aside.lost button{font-size:12px;padding:4px 7px}
 }
+html.in-battle,html.in-battle body,html.in-battle main{touch-action:none;overscroll-behavior:none}
 </style>
 <main><header><strong>璃花　✦　朧月之戰</strong><button id=sound>音效 開</button><button id=pause>暫停 P</button></header>
 <section><canvas width=960 height=540></canvas><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>風羽劍客　·　赤翼魔將　·　朧月妖狐</p><div><button id=start>開始三連戰</button> <button id=restart hidden>從頭挑戰</button></div></aside></section>
@@ -77,9 +80,18 @@ function snd(f,l=.1,to=f){
  let o=ac.createOscillator(),v=ac.createGain(),a=ac.currentTime
  o.type='triangle';o.frequency.setValueAtTime(f,a);o.frequency.exponentialRampToValueAtTime(to,a+l);v.gain.setValueAtTime(.09,a);v.gain.exponentialRampToValueAtTime(.001,a+l);o.connect(v).connect(ac.destination);o.start();o.stop(a+l)
 }
+// Safari can emit native pinch gestures even when the controls capture pointers.
+function preventBattleZoom(e){
+ if(document.documentElement.classList.contains('in-battle')&&e.cancelable&&
+    (e.type!=='touchmove'||e.touches.length>1))e.preventDefault()
+}
+for(const type of ['gesturestart','gesturechange','touchmove']){
+ document.addEventListener(type,preventBattleZoom,{passive:false,capture:true})
+}
 function screen(m,title,sub,action){
+ document.documentElement.classList.toggle('in-battle',m==='play'||m==='fall')
  $('#restart').hidden=!(m==='end'&&retry&&level>0)
- mode=m;keys.clear();$('aside').hidden=m==='play'||m==='fall';$('aside').classList.toggle('lost',!!loss||!!cheer);$('#pause').textContent=m==='pause'?'繼續 P':'暫停 P'
+ centerStick();pointers.clear();mode=m;keys.clear();$('aside').hidden=m==='play'||m==='fall';$('aside').classList.toggle('lost',!!loss||!!cheer);$('#pause').textContent=m==='pause'?'繼續 P':'暫停 P'
  if(title){$('h1').textContent=title;$('p').textContent=sub;$('#start').textContent=action}
 }
 function start(){if(mode==='play'||mode==='fall')return;if(!ac&&window.AudioContext)ac=new AudioContext();ac?.resume();if(mode!=='pause'){if(retry)reset(level,entryHp);else reset();retry=false}screen('play');snd(450,.22,880)}
@@ -91,12 +103,14 @@ const ropes=[300,660]
 function jump(){
  if(p.down||airCombo()||p.charm>t)return
  if(p.action==='r'||(p.h>0&&!p.rope))return
- p.vy=p.rope?490:818;p.rope=0;p.lock=t+.34;p.duck=false;snd(230,.16,660)
+ p.departed=p.rope
+ p.vy=p.rope?490:818;p.lock=t+(p.rope?.19:.08);p.rope=0;p.duck=false;snd(230,.16,660)
 }
 function move(dt){
  let down=!(p.charm>t)&&keys.has('down'),up=!(p.charm>t)&&keys.has('up')
- if(up&&!p.rope&&t>=p.lock&&p.h<=185){
- let x=ropes.find(x=>abs(p.x-x)<43)
+ if(!up||abs(p.x-p.departed)>54||!p.h&&p.vy<=0)p.departed=0
+ if(up&&!p.rope&&t>=p.lock&&p.h<=190){
+ let x=ropes.find(x=>x!==p.departed&&abs(p.x-x)<(stickId===null?43:50))
  if(x){p.rope=x;p.x=x;p.vy=0;snd(490,.09,730)}
  }
  if(p.rope){
@@ -129,19 +143,34 @@ function hold(id,k){
  if(prev&&![...pointers.values()].includes(prev))keys.delete(prev)
  if(k){pointers.set(id,k);press(k)}
 }
+let stickId=null
 function steer(e){
  const r=directions.getBoundingClientRect()
- const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5
- const d=Math.max(abs(x),abs(y))
- hold(e.pointerId,d<.095||d>.78?null:abs(x)>abs(y)?(x<0?'a':'d'):(y<0?'up':'down'))
+ const x=2*(e.clientX-r.left)/r.width-1,y=2*(e.clientY-r.top)/r.height-1
+ const distance=Math.hypot(x,y),active=distance>.18
+ const scale=.32*r.width/Math.max(1,distance)
+ directions.style.setProperty('--dx',active?x*scale+'px':'0px')
+ directions.style.setProperty('--dy',active?y*scale+'px':'0px')
+ // Overlap the horizontal and upward sectors so one thumb can run and grab.
+ const up=active&&y<-.34*distance,down=active&&y>.74*distance
+ const horizontal=active&&!down&&abs(x)>.38*distance
+ hold('stickX',horizontal?(x<0?'a':'d'):null)
+ hold('stickY',up?'up':down?'down':null)
+}
+function centerStick(){
+ hold('stickX',null);hold('stickY',null);stickId=null
+ directions.style.removeProperty('--dx');directions.style.removeProperty('--dy')
 }
 function releasePointer(e){hold(e.pointerId,null)}
 directions.onpointerdown=e=>{
- if(!matchMedia('(pointer:coarse),(max-width:860px),(max-height:530px)').matches)return
- e.preventDefault();directions.setPointerCapture(e.pointerId);steer(e)
+ if(getComputedStyle(directions).display!=='grid'||stickId!==null)return
+ e.preventDefault();stickId=e.pointerId;directions.setPointerCapture(stickId);steer(e)
 }
-directions.onpointermove=e=>{if(directions.hasPointerCapture(e.pointerId))steer(e)}
-directions.onlostpointercapture=directions.onpointercancel=directions.onpointerup=releasePointer
+directions.onpointermove=e=>{if(e.pointerId===stickId)steer(e)}
+directions.onlostpointercapture=directions.onpointercancel=directions.onpointerup=e=>{
+ if(e.pointerId===stickId&&e.target===directions)centerStick()
+}
+directions.oncontextmenu=e=>e.preventDefault()
 for(let [k,label,name,c] of [['a','◀','左'],['d','▶','右'],['q','Q','幻玉','#86eaff'],['w','W','魅火','#cc96ff'],['e','E','傾城'],['r','R','飛仙','#ffcf70'],['up','↑','攀繩'],['down','↓','蹲下'],[' ','空白','跳躍']]){
  const key=k===' '?'jump':k,arrow=!icons[key]
  const el=document.createElement('button')
@@ -168,7 +197,7 @@ function key(e){
  return physicalKeys[e.code]||({arrowleft:'a',arrowright:'d',arrowup:'up',arrowdown:'down',s:'down'})[k]||k
 }
 onkeydown=e=>{let k=key(e);if(e.metaKey||e.ctrlKey||e.altKey)return;if(k in btn||['p','escape','enter'].includes(k))e.preventDefault();if(e.repeat)return;if(k==='p'||k==='escape')pause();else if(k==='enter')start();else press(k)}
-onkeyup=e=>keys.delete(key(e));onblur=()=>{pointers.clear();keys.clear();if(mode==='play')pause()}
+onkeyup=e=>keys.delete(key(e));onblur=()=>{centerStick();pointers.clear();keys.clear();if(mode==='play')pause()}
 function text(s,x,y,c='#fff'){fx.push({s,x,y,c,life:.8,dur:.8,vx:0,vy:-58})}
 function burst(x,y,c,n=14){
  for(let i=0;i<n;i++){let a=2*PI*random(),v=35+random()*165;fx.push({x,y,c,vx:v*cos(a),vy:v*sin(a),life:.42,dur:.42})}
@@ -860,7 +889,7 @@ function draw(){
  for(let j=82;j<418;j+=10)box(x-3,j,6,3,'#a75545')
  for(let j of [88,407]){box(x-9,j,18,11,'#c24044');box(x-10,j+3,20,3,'#ffe8a3')}
  for(let i=-1;i<=1;i++)box(x+i*5-2,418,4,16-abs(i)*4,'#ed6463')
- if(!loss&&!cheer&&abs(p.x-x)<43&&!p.rope)label('↑',x,265,28,'#fff0ab')
+ if(!loss&&!cheer&&abs(p.x-x)<50&&!p.rope&&x!==p.departed)label('↑',x,265,28,'#fff0ab')
  }
  if(!loss&&!cheer&&b.wall&&t<b.wall.end)drawWall(b.wall.x,false)
  if(b.move==='moon'&&!b.fired)moonWarning()
