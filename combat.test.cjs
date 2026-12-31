@@ -51,7 +51,10 @@ const {pathToFileURL}=require('node:url')
      for(let skin=0;skin<outfits.length;skin++){
        run.skin=skin;goRoom('garden')
        tap('r');tick(.03);tick(.15);tick(.11);tick(.1)
-       tap('q');tick(.12);tick(.19);tap('q');tick(.17);tick(.2)
+       const anchor=p.x
+       tap('q');tick(.12);check(p.x===anchor&&!p.h,'planted first palm '+skin)
+       tick(.19);tap('q');tick(.17);check(p.x===anchor&&!p.h,'planted second palm '+skin)
+       tick(.2)
        tap('q');tick(.12);tick(.29);tick(.23)
        tap('w');tick(.13);tick(.21)
      }

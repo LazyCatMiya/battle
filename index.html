@@ -503,7 +503,7 @@ function move(dt){
  }
  p.duck=down&&!p.rope&&!p.h
  // The throw samples direction once, so holding back cannot double the retreat.
- const glide=!isSoul()&&p.action==='q'&&t-p.at<.24
+ const glide=!isSoul()&&((p.action==='q'&&t-p.at<.24)||(p.action==='palm'&&!p.h))
  if(!p.rope&&!glide)p.x=clamp(p.x+(p.charm>t?-.44*p.pull:axis())*dt*(p.frost>t?.62:1)*(p.duck?0:p.h?302:p.action?160:285),roam?47-margin:47,roam?913+margin:913)
 }
 function press(k){
@@ -818,6 +818,24 @@ function spiritWard(y){
  C.restore()
 }
 // The wake follows the distance actually travelled, including a dash into a wall.
+// World anchor = supporting foot, not the center of the costume's bounding box.
+const palmFeet=[
+ [143,144,144,143,144,143],[132,132,133,131,132,132],[155,149,148,144,148,150],
+ [140,141,141,137,137,133],[134,134,134,134,135,135]
+]
+const turnFeet=[
+ [148,129,98,130,128,127],[168,136,83,131,132,128],[153,131,98,130,130,131],
+ [146,135,100,128,129,130],[160,134,67,119,130,131]
+]
+function footOffset(turning,f,size){
+ return (((turning?turnFeet:palmFeet)[run.skin][f])-128)*size/256
+}
+function turnFloor(f){
+ return f>=3&&!(run.skin===1||run.skin===2&&f===3)?241:240
+}
+function danceLift(u){
+ return soft?0:4*u*(1-u)*79
+}
 function flightWake(){
  const f=p.flight
  if(!f||soft||t>=f.at+.53)return
@@ -825,12 +843,12 @@ function flightWake(){
  const lead=f.from+(f.to-f.from)*u*(2-u)
  const length=Math.min(314,abs(lead-f.from)+25)
  const [rose,light]=silk[run.skin]
- C.save();C.translate(lead,387-f.h);C.scale(f.dir,1)
+ C.save();C.translate(lead,387-f.h-danceLift(u));C.scale(f.dir,1)
  C.globalAlpha=fade
  halo(-35,-10,97,rose)
  for(let i=-2;i<=2;i++){
    const end=-length*(1-.064*abs(i)),dy=i*19
-   const swish=sin(age*13+i*.9)*23
+   const swish=sin(age*13+i*.9)*23+36*(1-2*u)
    const g=C.createLinearGradient(end,0,0,0)
    g.addColorStop(0,rose+'00');g.addColorStop(.25,rose+'8c')
    g.addColorStop(.74,rose);g.addColorStop(1,light)
@@ -906,8 +924,7 @@ function foxCast(k,dir){
  p.chain=n%3;p.chainEnd=n===3?0:t+foxRules.chain
  p.action=n===3?'q':'palm';p.until=t+[0,.29,.35,.56][n]
  p.slide=0
- const space=roam?100:Math.max(0,abs(b.x-p.x)-72)
- p.step=n===3?-(axis()===-dir?156:axis()===dir?48:104):Math.min(n===1?28:20,space)
+ p.step=n===3?-(axis()===-dir?156:axis()===dir?48:104):0
  p.rope=0
  snd(n===3?530:280,.16,n===3?900:500+n*90)
  return true
@@ -916,7 +933,7 @@ function palmPoint(){
  const first=p.chain===1,age=t-p.at,hitAt=first?.115:.17
  const u=unit(age/hitAt),back=unit((age-hitAt)/(p.until-p.at-hitAt))
  const ease=back*back*(3-2*back)
- const reach=first?42+34*u*u-29*ease:47-49*sin(PI*u)+31*u-31*ease
+ const reach=first?34+29*u*u-29*ease:34-40*sin(PI*u)+29*u-29*ease
  const lift=first?94+17*u-16*ease:95-25*sin(PI*u)+16*u-16*ease
  return {x:p.x+p.dir*reach,y:473-p.h-lift}
 }
@@ -1049,7 +1066,7 @@ function foxEffects(){
      if(t>=b.go)for(let i=1;i<=4;i++)box(b.x-b.side*i*24,325+i*22,-b.side*(28+i*7),4,'#ff90c3aa')
    }
  }
- const y=378-p.h
+ const y=378-p.h-(p.action==='r'?danceLift(unit((t-p.at)/.32)):0)
  spiritWard(y)
  if(p.action==='palm'){
    const q=palmPoint(),u=unit((t-p.at)/(p.until-p.at))
@@ -1068,7 +1085,7 @@ function foxEffects(){
    }
    orb(q.x,q.y,12+6*peak,p.trail)
  }else if(!p.action&&!p.down&&!p.h&&!p.rope&&!p.duck&&!axis()&&nextPalm()>1){
-   orb(p.x+47*p.dir,378+(soft?0:3*sin(t*9)),13,[])
+   orb(p.x+34*p.dir,378+(soft?0:3*sin(t*9)),13,[])
  }
  for(let i=0;i<p.fire;i++){
    const a=(soft?0:t*2.8)+i*2*PI/p.fire
@@ -1753,7 +1770,8 @@ function draw(){
    const m=moonCentre()
    drawMoon(m.x,m.y,9+(moon.radius-9)*Math.min(1,m.u*1.25),true,b.side)
  }
- oval(p.x,475,62-p.h*.17,10,'#190f3899')
+ const leap=!isSoul()&&p.action==='r'?danceLift(unit((t-p.at)/.32)):0
+ oval(p.x,475,Math.max(14,62-(p.h+leap)*.17),10-leap*.04,'#190f3899')
  if(!isSoul()&&!loss&&!cheer)flightWake()
  if(isSoul())soulDraw()
  else{
@@ -1770,31 +1788,21 @@ function draw(){
    name='defeat-frames';f=loss.frame??0;size=actorSize(name,f);facing=loss.dir
    y+=size*(.914-[490,476,470,470,470,470][f]/512)
  }else if(p.action==='r'){
-   facing=p.dir;name='motion'
-   f=soft?5:u<.13?1:u<.81?5:2
+   facing=p.dir
+   const airborne=u>.10&&u<.90
+   name=airborne?'whirl-frames':'motion'
+   f=airborne?(soft?0:Math.floor((u-.10)*7.5)):u<=.10?1:2
    size=actorSize(name,f)
-   const feet=f===1?228:f===2?239:114
-   y+=size*(.914-feet/256)-(f===5?90:0)-(soft?0:16*sin(u*PI))
-   if(!soft&&f===5){
-     for(let j=2;j>0;j--){
-       const v=unit(u-j*.075)
-       C.globalAlpha=.22/j
-       sprite(name,5,3,p.from+(p.to-p.from)*v*(2-v),y+3*j,size,facing)
-     }
-     C.globalAlpha=1
-   }
+   if(airborne)x-=facing*footOffset(true,f,size)
+   y+=size*(.914-(airborne?turnFloor(f):f===1?228:239)/256)-leap
  }else if(p.action==='palm'){
-   const first=p.chain===1
-   const strike=sin(u*PI)
-   const turning=!first&&u<.69
+   const first=p.chain===1,turning=!first&&u<.69
    name=turning?'whirl-frames':'breeze-frames'
    f=first?[1,2,3,3,4,4,5,1][Math.floor(u*8)]:
       turning?[0,1,2,3,4,5,5,5,5][Math.floor(u*12)]:u<.85?4:1
    size=actorSize(name,f);facing=p.dir
-   if(turning)x-=facing*([294,259,199,261,257,254][f]-256)*size/512
-   x+=p.dir*(soft?0:(first?14:19)*strike)
-   y+=size*(.914-(turning?480:gestures.q.feet[f])/512)
-   if(!soft)y+=first?4*sin(2*PI*u):-10*strike
+   x-=facing*footOffset(turning,f,size)
+   y+=size*(.914-(turning?turnFloor(f):239)/256)
  }else if(p.duck&&(isSoul()||p.action!=='w')){
  name='motion';f=0;size=actorSize(name,f);facing=p.action?p.dir:facing
  x-=facing*10;y+=size*(.914-241/256)
@@ -1813,14 +1821,28 @@ function draw(){
  else if(p.h){name='motion';f=p.vy> -65?1:2
  size=actorSize(name,f);x-=facing*9;y+=size*(.914-(f===1?228:239)/256)}
  else if(!axis()&&nextPalm()>1){
-   name='breeze-frames';f=1;facing=p.dir;size=actorSize(name,f);y+=size*(.914-gestures.q.feet[f]/512)
+   name='breeze-frames';f=1;facing=p.dir;size=actorSize(name,f);x-=facing*footOffset(false,f,size);y+=size*(.914-gestures.q.feet[f]/512)
  }
  else if(p.reach>t){name='breeze-frames';f=1;facing=p.catchDir;size=actorSize(name,f);y+=size*(.914-gestures.q.feet[1]/512)}
  else if(axis()&&!b.entering){name='run';f=Math.floor(clock*14)%6;size=actorSize(name,f)}
  for(let s of shots)if(s.k==='w'&&s.age<s.delay&&s.depth<0)firelight(s)
  if(story>=0){name='idle';f=0;facing=1}
  if(!p.down&&p.inv>t&&p.action!=='r'&&!(p.flight&&t-p.flight.at<.42)){oval(x,y-79,77,91,'#abeaff40');C.globalAlpha=.83}
- sprite(name,f,cols,x,y,size,facing);C.globalAlpha=1
+ if(leap>0){
+   // Tilt about the dancer's waist while her pose turns from front to back.
+   C.save();C.translate(p.x,382-p.h-leap)
+   C.rotate(p.dir*(.18*sin(2*PI*u)+.06*sin(PI*u)))
+   sprite(name,f,cols,x-p.x,y-382+p.h+leap,size,facing)
+   C.restore()
+   C.save();C.translate(p.x,399-p.h-leap);C.scale(p.dir,1)
+   C.rotate(.24*cos(PI*u));C.scale(1,.31)
+   const [rose,light]=silk[run.skin]
+   C.globalAlpha=sin(PI*u)
+   crescent(94,.12+u*.39,2.32,16,rose+'cd',light)
+   gleam(94*cos(.12+u*.39),94*sin(.12+u*.39),8,light)
+   C.restore()
+ }else sprite(name,f,cols,x,y,size,facing)
+ C.globalAlpha=1
  }
  if(p.down){
    const d=p.down,x=p.x,cy=473-p.h-[159,104,130,155][d.frame]
