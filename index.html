@@ -5,12 +5,51 @@ body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at top,#29193
 header,footer,nav{display:flex;align-items:center;gap:8px}header{padding:0 0 12px}strong{font:bold 21px Georgia,serif;letter-spacing:2px;margin-right:auto}button{cursor:pointer;color:inherit;font:bold 14px system-ui;border:1px solid #645376;background:#241e38;border-radius:8px;padding:8px 13px;touch-action:none}button:active,.held{background:#77426e}section{position:relative;isolation:isolate;border:2px solid #946a91;box-shadow:0 10px 40px #070413;overflow:hidden;border-radius:12px}canvas{display:block;width:100%;image-rendering:pixelated}aside{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(#0a072955,transparent 65%,#160b2555)}aside[hidden]{display:none}h1{font:900 clamp(22px,5vw,60px) serif;letter-spacing:.12em;text-shadow:0 3px #962e62,0 5px 10px #100723;margin:0}small{font:bold 12px Georgia;letter-spacing:.4em;color:#ffcc94}p{font-weight:bold;font-size:clamp(12px,1.6vw,18px);margin:10px 0 18px;text-shadow:0 2px 4px #000}#start{justify-self:center;background:#ffbbd0;color:#38182b;box-shadow:0 4px #a45176;padding:10px 30px;border:1px solid white;font-size:18px}nav{margin:12px 0;gap:6px}nav button{flex:1;padding:9px 1px;position:relative;overflow:hidden;background:linear-gradient(110deg,#352849,#1b1830);white-space:nowrap}nav b{color:var(--c,#ffd0de);font:700 18px Georgia;margin-right:7px}nav i{position:absolute;inset:0;display:grid;place-items:center;background:#100c22df;font:700 17px monospace}nav i:empty{display:none}footer{justify-content:center;color:#c9b9d9;font-size:13px;text-align:center}button:focus-visible{outline:2px solid pink}
 @media(max-width:860px),(max-height:530px){header{padding:3px}strong{font-size:15px}header button{font-size:11px;padding:4px 8px}nav{gap:3px;margin:5px 0}nav button{font-size:11px;padding:5px 0}nav b{display:block;margin:0;font-size:14px}footer{font-size:11px}#start{font-size:14px;padding:6px 16px}p{margin:5px 0 10px}main{width:min(99vw,calc((100dvh - 115px)*1.7778))}}
 @media(orientation:landscape) and (max-height:530px){footer{display:none}main{width:min(98vw,calc((100dvh - 91px)*1.7778))}}
-@media(max-width:560px) and (orientation:portrait){nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 5px}nav button{font-size:14px;padding:12px 0}nav b{font-size:19px}nav button:nth-child(1),nav button:nth-child(2){grid-row:2}nav button:nth-child(n+7){grid-row:2}nav button:nth-child(3){grid-column:span 2}footer{font-size:0}footer:after{content:"靠近繩子按 ↑　·　↓ 下爬　·　跳躍離繩";font-size:12px}}
 aside.lost{align-content:start;padding-top:clamp(18px,9%,94px);background:linear-gradient(#120a23a8,#140d35aa 46%,transparent 73%)}
 aside.lost small{display:none}
 aside.lost h1{font-size:clamp(18px,4vw,43px)}
 aside.lost p{margin:4px 0 9px}
 @media(max-width:540px),(max-height:530px){aside.lost{padding-top:7%}aside.lost p{font-size:11px;margin:2px 0 5px}aside.lost #start{padding:4px 12px}}
+.directions,.skills{display:contents}
+nav button{order:var(--order)}
+nav svg{display:none}
+@media(pointer:coarse),(max-width:860px),(max-height:530px){
+ body{overscroll-behavior:none;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+ main{min-width:0;width:min(100%,860px);--unit:clamp(44px,min(14vw,9.9dvh),72px)}
+ header{padding:0 0 10px}header button{font-size:13px;padding:9px 10px;min-height:40px}strong{font-size:clamp(13px,4vw,20px);letter-spacing:0}
+ nav{display:flex;justify-content:space-between;align-items:center;margin:clamp(12px,6dvh,50px) 0 14px;gap:0;touch-action:none;-webkit-touch-callout:none}
+ .directions,.skills{display:grid;touch-action:none;gap:5px}
+ .directions{grid-template:repeat(3,var(--unit))/repeat(3,var(--unit));position:relative;background:radial-gradient(circle,#473152 0 12%,#221936 13% 46%,#634461 47%,transparent 48%)}
+ .skills{width:calc(3 * var(--unit) + 10px);grid-template:repeat(2,calc(var(--unit) + 9px)) var(--unit)/1fr 1fr;gap:7px}
+ nav button{order:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:clamp(11px,1.55dvh,14px);grid-area:auto;padding:0;min-width:0;line-height:1.1;--c:#ff9cc6;--tone:color-mix(in srgb,var(--c) 38%,#201739);background:linear-gradient(#ffffff12,transparent 65%),radial-gradient(ellipse at top,var(--tone),#20172e 90%);border:1.5px solid color-mix(in srgb,var(--c) 70%,#241631);border-radius:18px;box-shadow:inset 0 2px #ffffff1a,0 3px #070511;-webkit-tap-highlight-color:transparent}
+ nav b{display:none}nav svg{display:block;width:clamp(23px,calc(var(--unit)*.52),34px);height:auto;fill:#fff7f4;filter:drop-shadow(0 2px 2px #140b28);pointer-events:none}
+ .directions button{--c:#e8bded;border-radius:30%;font-size:0}
+ .directions:before{content:"✿";grid-area:2/2;align-self:center;color:#f6b8d6;font-size:20px;text-align:center;pointer-events:none}
+ .directions [data-key=up],.directions [data-key=down]{font-size:10px;gap:0}
+ .directions [data-key=up] svg,.directions [data-key=down] svg{width:44%}
+ .directions [data-key=up]{grid-area:1/2}
+ .directions [data-key=a]{grid-area:2/1}
+ .directions [data-key=d]{grid-area:2/3}
+ .directions [data-key=down]{grid-area:3/2}
+ [data-key=a] svg{transform:rotate(-90deg)}[data-key=d] svg{transform:rotate(90deg)}[data-key=down] svg{transform:rotate(180deg)}
+ .skills [data-key=jump]{grid-column:span 2;flex-direction:row;gap:7px;font-size:15px;--c:#ffc4dc}
+ nav button.held,nav button:active{background:var(--tone);border-color:white;box-shadow:inset 0 0 12px var(--c),0 0 9px var(--tone);transform:translateY(2px)}
+ nav i{background:#110929c9;color:var(--c);font-size:20px;pointer-events:none}
+ footer{display:block;font-size:0}footer:after{content:"滑動十字鍵移動　·　↑ 攀繩　↓ 蹲下　·　長按幻玉連發";font-size:clamp(10px,2.7vw,14px)}
+}
+@media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-height:530px),(orientation:landscape) and (max-width:860px){
+ main{--unit:clamp(44px,min(5.9vw,13dvh),68px);--side:calc(3 * var(--unit) + 10px);display:grid;width:min(100%,1440px);grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:6px;align-items:center}
+ header{grid-area:1/1/2/4;padding:0 0 4px}header button{min-height:34px;padding:6px 10px}
+ section{grid-area:2/2;justify-self:center;width:min(100%,calc((100dvh - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*1.77778))}
+ nav{display:contents}.directions{grid-area:2/1}.skills{grid-area:2/3}footer{display:none}
+ .directions,.skills{align-self:end;margin-bottom:min(2dvh,12px)}
+ h1{font-size:clamp(19px,4vw,44px)}aside p{font-size:clamp(10px,1.6vw,16px)}
+}
+@media(orientation:landscape) and (max-width:650px){
+ main{--side:142px;column-gap:3px}
+ aside small{display:none}aside p{margin:3px 0 6px}
+ aside.lost{padding-top:4%}aside.lost button{font-size:12px;padding:4px 7px}
+}
 </style>
 <main><header><strong>璃花　✦　朧月之戰</strong><button id=sound>音效 開</button><button id=pause>暫停 P</button></header>
 <section><canvas width=960 height=540></canvas><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>風羽劍客　·　赤翼魔將　·　朧月妖狐</p><div><button id=start>開始三連戰</button> <button id=restart hidden>從頭挑戰</button></div></aside></section>
@@ -71,9 +110,54 @@ function move(dt){
  if(!p.rope)p.x=clamp(p.x+(p.charm>t?-.44*p.pull:axis())*dt*(p.duck?0:p.h?302:p.action?160:285),47,913)
 }
 function press(k){if(mode!=='play'||cheer||interlude)return;keys.add(k);if(k===' ')return jump();if(k in cdMax&&k!=='q'&&p.until>t&&!(cd[k]>t+.23))p.queue={k,end:Math.max(t+.32,p.until+.05)};else cast(k)}
+const icons={
+ q:'<circle cx="12" cy="12" r="9" fill="#277bc9"/><circle cx="12" cy="11" r="7" fill="#75e9ff"/><path fill="#edfaff" d="M6 12V8h2V6h4v2H9v4zM15 12h2v3h-2zM11 16h4v1h-4z"/><path d="M17 1h2v3h3v2h-3v3h-2V6h-3V4h3z"/>',
+ w:'<path fill="#aa59ea" d="M12 1l5 6v6l3-5 2 6-3 6-7 3-7-3-3-6 2-5 3 4V8z"/><path fill="#f6baff" d="M12 5l2 6-1 4 4-2v5l-5 4-5-4v-4l2 1z"/><path d="M12 14l3 5-3 3-3-3z"/>',
+ e:'<path fill="#ff669b" d="M2 6h2V4h6v2h4V4h6v2h2v7h-2v2h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4v-2H2z"/><path fill="#ffb2cf" d="M3 7h2V5h4v2h6V5h4v2h2v4h-3v2H5v-2H3z"/><path d="M5 7h4v2H7v2H5z"/>',
+ r:'<path fill="#ffbd51" d="M1 8h10L8 3l15 9-15 9 3-5H1l7-4z"/><path d="M9 10h6l-1-2 6 4-7 4 2-3H9zM1 11h5v2H1z"/>',
+ jump:'<path d="M2 11l10-9 10 9v5l-10-9-10 9zM5 18l7-6 7 6v4l-7-5-7 5z"/>',
+ arrow:'<path d="M1 11L12 1l11 10v4l-7-5v12H8V10l-7 5z"/>'
+}
+const directions=document.createElement('div'),skills=document.createElement('div')
+directions.className='directions';skills.className='skills'
+$('nav').append(directions,skills)
+const pointers=new Map()
+function hold(id,k){
+ const prev=pointers.get(id)
+ if(k===prev)return
+ pointers.delete(id)
+ if(prev&&![...pointers.values()].includes(prev))keys.delete(prev)
+ if(k){pointers.set(id,k);press(k)}
+}
+function steer(e){
+ const r=directions.getBoundingClientRect()
+ const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5
+ const d=Math.max(abs(x),abs(y))
+ hold(e.pointerId,d<.095||d>.78?null:abs(x)>abs(y)?(x<0?'a':'d'):(y<0?'up':'down'))
+}
+function releasePointer(e){hold(e.pointerId,null)}
+directions.onpointerdown=e=>{
+ if(!matchMedia('(pointer:coarse),(max-width:860px),(max-height:530px)').matches)return
+ e.preventDefault();directions.setPointerCapture(e.pointerId);steer(e)
+}
+directions.onpointermove=e=>{if(directions.hasPointerCapture(e.pointerId))steer(e)}
+directions.onlostpointercapture=directions.onpointercancel=directions.onpointerup=releasePointer
 for(let [k,label,name,c] of [['a','◀','左'],['d','▶','右'],['q','Q','幻玉','#86eaff'],['w','W','魅火','#cc96ff'],['e','E','傾城'],['r','R','飛仙','#ffcf70'],['up','↑','攀繩'],['down','↓','蹲下'],[' ','空白','跳躍']]){
- let el=document.createElement('button');btn[k]=el;el.innerHTML='<b>'+label+'</b>'+name+'<i></i>';if(c)el.style.setProperty('--c',c);$('nav').append(el)
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(k)};el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>keys.delete(k)
+ const key=k===' '?'jump':k,arrow=!icons[key]
+ const el=document.createElement('button')
+ btn[k]=el;el.dataset.key=key;el.setAttribute('aria-label',name)
+ el.style.setProperty('--order',Object.keys(btn).length)
+ el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+(icons[key]||icons.arrow)+'</svg><b>'+label+'</b>'+name+'<i></i>'
+ if(c)el.style.setProperty('--c',c)
+ const group=arrow?directions:skills
+ group.append(el)
+ el.onpointerdown=e=>{
+   if(arrow&&getComputedStyle(group).display==='grid')return
+   e.preventDefault();el.setPointerCapture(e.pointerId);hold(e.pointerId,k)
+ }
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
+   if(!directions.hasPointerCapture(e.pointerId))releasePointer(e)
+ }
  el.oncontextmenu=e=>e.preventDefault()
 }
 // IMEs can report Process, Dead or a composing character for event.key.
@@ -84,7 +168,7 @@ function key(e){
  return physicalKeys[e.code]||({arrowleft:'a',arrowright:'d',arrowup:'up',arrowdown:'down',s:'down'})[k]||k
 }
 onkeydown=e=>{let k=key(e);if(e.metaKey||e.ctrlKey||e.altKey)return;if(k in btn||['p','escape','enter'].includes(k))e.preventDefault();if(e.repeat)return;if(k==='p'||k==='escape')pause();else if(k==='enter')start();else press(k)}
-onkeyup=e=>keys.delete(key(e));onblur=()=>{keys.clear();if(mode==='play')pause()}
+onkeyup=e=>keys.delete(key(e));onblur=()=>{pointers.clear();keys.clear();if(mode==='play')pause()}
 function text(s,x,y,c='#fff'){fx.push({s,x,y,c,life:.8,dur:.8,vx:0,vy:-58})}
 function burst(x,y,c,n=14){
  for(let i=0;i<n;i++){let a=2*PI*random(),v=35+random()*165;fx.push({x,y,c,vx:v*cos(a),vy:v*sin(a),life:.42,dur:.42})}
