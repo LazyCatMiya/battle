@@ -1,0 +1,95 @@
+// Run with Playwright and Chrome installed: node combat.test.cjs
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+ for(const mobile of [false,true]){
+   const page=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1120,height:800},hasTouch:mobile,isMobile:mobile})
+   const errors=[]
+   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
+   await page.goto(process.env.GAME_URL||pathToFileURL(__dirname+'/index.html').href)
+   await page.waitForSelector('#start:enabled',{timeout:10000})
+   const tap=k=>mobile?page.tap('[data-key="'+k+'"]'):page.keyboard.press(k==='jump'?'Space':k)
+   await tap('jump')
+   assert(await page.evaluate(()=>mode==='play'&&roam))
+   if(mobile)await tap('q')
+   else await page.keyboard.down('q')
+   await page.waitForTimeout(750)
+   assert.equal(await page.evaluate(()=>p.chain),1)
+   if(!mobile)await page.keyboard.up('q')
+   await tap('q')
+   assert.equal(await page.evaluate(()=>p.chain),2)
+   await page.waitForTimeout(420)
+   await tap('q')
+   assert.equal(await page.evaluate(()=>p.chain),0)
+   await page.waitForTimeout(310)
+   await tap('w')
+   await page.waitForTimeout(330)
+   if(!mobile)await page.evaluate(()=>{
+     const check=(v,name)=>{if(!v)throw Error(name+' '+JSON.stringify({t,p,b,cd}))}
+     const setup=(i=1)=>{
+       reset(i,60);mode='play';trial=i===3;b.next=Infinity
+       p.x=380;b.x=484
+     }
+     const tick=n=>{for(let i=0;i<Math.round(n*100);i++)update(.01);draw()}
+     const tap=k=>{press(k);keys.delete(k)}
+     setup();tap('r');check(!p.action,'empty R')
+     tap('q');tick(.17);tap('q');tick(.34)
+     check(stage.hp-b.hp===35,'two palms')
+     tick(.55);const x=p.x;tap('q');tick(.95)
+     check(p.x<x&&stage.hp-b.hp===75,'delayed ordinary Q3')
+     setup();tap('q');tick(.34);tap('q');tick(.4)
+     b.x=p.x+172;tap('q');tick(.95)
+     check(stage.hp-b.hp===110,'tip bonus')
+     setup();tap('q');tick(1.3);tap('q');check(p.chain===1,'combo expiration')
+     setup();tap('q');tick(.32);tap('q');tick(.2);tap('w');tick(.09);harm(18)
+     check(p.fire===1&&p.hp===60&&nextPalm()===3,'palm cancel + parry')
+     tap('r');tick(.33);check(p.fire===0&&p.x>b.x&&nextPalm()===3&&stage.hp-b.hp===125,'dash preserve')
+     setup();tap('w');tick(.25);harm(20);check(p.hp===55&&!p.fire,'chip')
+     setup();tap('w');tick(.48);harm(20);check(p.hp===40&&!p.fire,'late')
+     setup();for(let i=0;i<4;i++){tap('w');tick(.04);contact(20,i);contact(20,i)}
+     tick(.4);check(p.hp===65&&p.fire===3&&stage.hp-b.hp===18,'overflow')
+     tap('r');tick(.5);tap('r');check(p.fire===2,'R cooldown')
+     tick(.52);tap('r');tick(1.02);tap('r');tick(.35);check(p.fire===0,'three dashes')
+     setup();p.x=50;b.x=135;tap('q');tick(.3);tap('q');tick(.38);tap('q');tick(.9)
+     check(p.x===47&&stage.hp-b.hp===75,'corner retreat')
+     setup();tap('q');tick(.3);tap('q');tick(.4);b.x=850;tap('q');tick(.9)
+     check(stage.hp-b.hp===35,'orb has finite reach')
+     setup();tap('w');tick(.04);harm(16,false);check(p.hp===44&&!p.fire,'unblockable')
+     setup();tap('w');tick(.04);contact(16);tick(.01);contact(16)
+     check(p.fire===1&&p.hp===60,'single parry per contact')
+     setup();tap('w');tick(.04)
+     shots.push({k:'bad',kiss:true,age:0,delay:0,dir:-1,x:p.x+6,y:380})
+     tick(.02);check(p.fire===1&&!p.charm,'blocked kiss')
+     setup();b.move='quake';b.begin=0;b.go=.85;tap('e');tick(.5)
+     check(b.lured&&b.move==='quake','wait for active attack')
+     tick(.9);check(b.move==='lure','charge after attack')
+     for(const i of [2,3]){
+       setup(i);b.move=i===2?'moon':'winter';b.begin=0;b.go=2;b.from=b.x;b.aim=b.x
+       tap('e');tick(.5);check(b.move==='lure','interrupt charge '+i)
+     }
+     for(let i=0;i<4;i++){
+       setup(i);p.x=160;b.x=755;tap('e');tick(1.16)
+       check(b.move==='lure','charm '+i)
+       tick(b.go+b.travel-t-.09);tap('w');tick(.16)
+       check(p.fire===1&&p.hp===60&&abs(p.x-b.x)<100,'lure parry '+i)
+       tick(.65);check(!b.move,'lure recovery')
+     }
+     for(let i=0;i<4;i++){
+       setup(i);b.next=.01
+       for(let j=0;j<340;j++){
+         if(j%9===0)tap('w')
+         tick(.1);p.hp=100
+       }
+     }
+     setup();run.won=[0,1,2];run.hero='crane';tap('q');tick(.6)
+     check(isSoul()&&cd.q>t&&p.chain===0,'soul controls')
+   })
+   assert.deepEqual(errors,[])
+   console.log(mobile?'Touch OK':'Keyboard + combat OK')
+   await page.close()
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})
