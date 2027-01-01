@@ -169,7 +169,6 @@ aside.cover{right:56%;background:none;text-shadow:0 2px 5px #080421;align-conten
  .dressing .rack{width:154px}
  .painting{width:36dvh}
 }
-#petAction{position:absolute;right:2%;top:16%;border-color:#ad7497;color:#fff0f8;background:#321e34ed;font-size:clamp(12px,1.85cqw,19px);padding:6px 10px;touch-action:manipulation}
 #use:before{content:"↑　";font-weight:900;color:#ebb4cf}
 #use.descend:before{content:"↓　"}
 #start[data-shortcut]:before,#restart[data-shortcut]:before{content:attr(data-shortcut) "　"}
@@ -395,7 +394,7 @@ const boot=(()=>{
 </script>
 <main inert>
 <header><strong>璃花　✦　朧月之戰</strong><button id=journal>地圖・存檔</button><button id=sound>音效 開</button><button id=pause>暫停</button><button id=showHints aria-haspopup=dialog>戰鬥提示</button></header>
-<section><canvas width=960 height=540></canvas><button hidden id=use></button><button hidden id=petAction></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside></section>
+<section><canvas width=960 height=540></canvas><button hidden id=use></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside></section>
 <nav></nav><footer>↑ 互動　·　空白 跳躍／確認　·　M 地圖　·　V 音效　·　Q 普攻（三段連擊）　·　W 格擋　·　E 傾城　·　R 瞬斬　·　↑ 攀繩　·　↓ 或 S 蹲下、下爬</footer></main>
 <div id=unsaved hidden>瀏覽器無法儲存進度</div>
 <dialog id=combatHints aria-label="戰鬥提示"><form method=dialog>
@@ -903,11 +902,11 @@ function press(k){
  if(showingFrost()&&(k===' '||k==='enter'))return finishFrost()
  if(hugging()&&!roam&&(['a','d',' ','up','down'].includes(k)||k in cdMax))companion.hug=null
  if(crossing||story>=0||cheer||hugging()||petWaking())return
- if(k==='g')return pickUpPet()
  if(k==='e'&&roam&&holding()){
    if(!p.action)putDownPet()
    return
  }
+ if(k==='e'&&bathing&&petNear())return pickUpSwimmingPet()
  if(k==='c')return journal('skins')
  if(bathing&&k===' '){leavePool();return}
  if(bathing&&k==='down'){
@@ -1007,7 +1006,7 @@ for(let [k,label,name,c] of [['a','◀','左'],['d','▶','右'],['q','Q',rihuaS
  el.oncontextmenu=e=>e.preventDefault()
 }
 // IMEs can report Process, Dead or a composing character for event.key.
-const physicalKeys={KeyG:'g',KeyV:'v',NumpadEnter:'enter',KeyF:'f',KeyM:'m',KeyC:'c',KeyQ:'q',KeyW:'w',KeyE:'e',KeyR:'r',KeyP:'p',KeyA:'a',KeyD:'d',KeyS:'down',
+const physicalKeys={KeyV:'v',NumpadEnter:'enter',KeyF:'f',KeyM:'m',KeyC:'c',KeyQ:'q',KeyW:'w',KeyE:'e',KeyR:'r',KeyP:'p',KeyA:'a',KeyD:'d',KeyS:'down',
  ArrowLeft:'a',ArrowRight:'d',ArrowUp:'up',ArrowDown:'down',Space:' ',Enter:'enter',Escape:'escape'}
 function key(e){
  const k=(e.key||'').toLowerCase()
@@ -1017,7 +1016,7 @@ onkeydown=e=>{
  if($('main').inert||hintDialog.open||bossEntryDialog.open)return
  if(e.metaKey||e.ctrlKey||e.altKey)return
  const k=key(e)
- if(!(k in btn)&&!['p','escape','enter','m','c','f','v','g'].includes(k))return
+ if(!(k in btn)&&!['p','escape','enter','m','c','f','v'].includes(k))return
  e.preventDefault()
  if(!e.repeat)press(k)
 }
@@ -1932,7 +1931,8 @@ function release(){
  if(isSoul()&&!maiden())return soulRelease()
  if(!gestures[p.action]||p.released)return
  const petOnly=p.action==='e'&&p.kissPet
- if(petOnly&&battlePetTarget())p.dir=sign(run.pet.x-p.x)||p.dir
+ const targetPet=petOnly&&loosePetHere()
+ if(targetPet)p.dir=sign(run.pet.x-p.x)||p.dir
  if(t-p.at<releaseDelay()){
    if(!petOnly&&(isSoul()||p.action!=='q')&&abs(b.x-p.x)>12)p.dir=sign(b.x-p.x)
    if(p.action==='q'){
@@ -1944,7 +1944,7 @@ function release(){
  const {sx,sy}=pose(),k=p.action,dir=p.dir
  p.released=true
  // Start close kisses at the pet if it is already within the hand's reach.
- const shotX=petOnly&&battlePetTarget()?p.x+dir*Math.min(abs(sx-p.x),abs(run.pet.x-p.x)):sx
+ const shotX=targetPet?p.x+dir*Math.min(abs(sx-p.x),abs(run.pet.x-p.x)):sx
  shots.push({k,petOnly,born:p.at+releaseDelay(),jade:!isSoul()&&k==='q',origin:p.x,tip:p.x+dir*foxRules.range,
    trail:p.trail,x:shotX,y:sy,dir,age:0,delay:0,near:!petOnly&&(b.x-p.x)*dir>=-45&&(b.x-sx)*dir<0})
  if(k==='e'&&!roam&&!petOnly)putDownPet()
@@ -2780,13 +2780,13 @@ function foxHud(){
 function cast(k,aim=axis()){
  if(b.entering||p.down||p.charm>t||airCombo()||cheer||!(k in cdMax)||t<(cd[k]||0)||p.until>t||mode!=='play')return
  let dir=sign(b.x-p.x)||1
- p.kissPet=k==='e'&&battlePetTarget()
+ p.kissPet=k==='e'&&(battlePetTarget()||roam&&petNear())
  if(p.kissPet)dir=sign(run.pet.x-p.x)||face
  if(!isSoul()&&k==='q'&&nextPalm()===3)dir=aim||dir
  if(!isSoul()&&foxCast(k,dir))return
  const flight=!isSoul()&&k==='r'
  if(flight&&roam)dir=face=axis()||face
- cd[k]=t+(flight?1:inPass()&&k==='e'?1.1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
+ cd[k]=t+(flight?1:k==='e'&&(inPass()||roam&&p.kissPet)?1.1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
  if(soulCast(k))return
  p.trail=[];p.released=false;if(k==='q')snd(530,.25,740);p.until=t+(gestures[k]?.times.at(-1)??(k==='w'?turn+.105:.32))
  if(k==='r'){
@@ -3307,7 +3307,7 @@ function simulate(dt){
  if(s.cyan)spiritStep(s,dt)
  if(s.age<s.delay){if(k==='w'){orbit(s);windBlocks(s,old)}continue}
  if(k==='e'&&s.petOnly){
-   stepBattlePetKiss(s,dt)
+   stepPetKiss(s,dt)
    continue
  }
  if(k==='e'&&roam&&(inPass()&&charmKeeper(s,dt)||petKiss(s,dt)))continue
@@ -4382,7 +4382,7 @@ function draw(){
 }
 const bookLabels={q:'返回',w:'音效',e:'上一項',r:'下一項',' ':'確認',up:'上',down:'下'}
 function drawControls(){
- syncKit();petButton()
+ syncKit()
  const bathingControls=!menu.open&&mode==='play'&&bathing&&!bathing.leaving
  $('#showHints').classList.toggle('guide-kiss',!!(inPass()&&marked('steps')&&!marked('lure')&&!hints.assist&&(passClock.misses||passClock.cycles)))
  const use=$('#use')
@@ -4980,8 +4980,9 @@ const petArenaLeft=47,petArenaRight=913
 const petHere=()=>!lab&&!isSoul()&&run.pet&&(roam||battleWithKitten)&&
  (run.pet.held||run.pet.room===run.room)
 const holding=()=>petHere()&&run.pet.held
-const battlePetTarget=()=>!roam&&petHere()&&!holding()
-const petNear=()=>petHere()&&!holding()&&abs(run.pet.x-p.x)<132
+const loosePetHere=()=>petHere()&&!holding()
+const battlePetTarget=()=>!roam&&loosePetHere()
+const petNear=()=>loosePetHere()&&abs(run.pet.x-p.x)<132
 const hugging=()=>holding()&&companion.hug!=null
 const petWaking=()=>petHere()&&companion.wake!=null
 const petWakeTime=1.24
@@ -5018,23 +5019,12 @@ function putDownPet(){
  snd(510,.12,320)
  persist()
 }
-function pickUpPet(){
- if(!canHandlePet()||p.action||!petNear())return
+function pickUpSwimmingPet(){
+ if(!canHandlePet()||p.action||run.pet.fainted)return
  const pet=run.pet
- if(pet.fainted){notifyWorld('用傾城喚醒'+petTypes[pet.kind].name);return}
  beginHug(pet.kind,pet.x,companion.wet?poolY+19:474)
  snd(450,.18,790)
  persist()
-}
-function petButton(){
- const el=$('#petAction')
- const show=mode==='play'&&!crossing&&!menu.open&&story<0&&!petWaking()&&!b.entering&&!cheer&&
-   petNear()&&!run.pet.fainted&&!bathing?.leaving
- el.hidden=!show
- if(!show)return
- const title=controlHint('G　抱起','抱起')
- if(el.textContent!==title)el.textContent=title
- el.disabled=!!(p.h||p.action||p.down)
 }
 function petKiss(s,dt){
  if(!petHere()||s.hero!=null||holding()||petWaking()||companion.dive!=null||bathing||p.down||airCombo()||p.h>0||p.action==='r')return false
@@ -5051,13 +5041,13 @@ function petKiss(s,dt){
  persist()
  return true
 }
-function stepBattlePetKiss(s,dt){
- if(!battlePetTarget()){s.dead=true;return}
+function stepPetKiss(s,dt){
+ if(!loosePetHere()){s.dead=true;return}
  if(petKiss(s,dt))return
  const travel=Math.max(0,Math.min(dt,t-s.born))
  s.x+=s.dir*charmSpeed*travel
  s.y+=(404-s.y)*unit(travel*8)
- if(s.x<0||s.x>960||s.age>1.6)s.dead=true
+ if(s.age>1.6||!roam&&(s.x<0||s.x>960))s.dead=true
 }
 function petStep(dt){
  if(!petHere())return
@@ -5626,6 +5616,7 @@ function passHint(){
 function guide(){
  if(hugging())return '♥　再次施放傾城可放下'+petTypes[run.pet.kind].name
  if(petHere()&&run.pet.fainted&&abs(p.x-run.pet.x)<220)return petTypes[run.pet.kind].name+controlHint('暈倒了　·　E 傾城喚醒','暈倒了　·　點「傾城」喚醒')
+ if(petNear())return controlHint('E 傾城抱回','點「傾城」抱回')+petTypes[run.pet.kind].name
  if(inPass())return passHint()
  if(run.room==='ash'){
    if(story>=0)return ''
@@ -6501,7 +6492,6 @@ function welcome(){
  screen('intro','朧月之戰',subtitle,pendingSpring?'前往靈泉':saved?'繼續遊戲':'開始探索')
  $('#unsaved').hidden=storageOK
 }
-$('#petAction').onclick=()=>press('g')
 $('#use').onclick=localInteraction
 $('#journal').onclick=()=>press('m')
 $('#closer').onclick=()=>menu.close()
