@@ -1483,11 +1483,7 @@ function drawFlight(){
  const frame=blinkPose(age,f.dir!==f.facing)
  if(frame===null)return
  const dir=frame<6?f.dir:f.facing
- C.save()
  drawBlinkCel(frame,p.x,473-p.h,dir)
- const reveal=age-flightTime.arrive
- if(reveal>=0&&reveal<.107)blinkFlash(reveal/.107,f.dir)
- C.restore()
 }
 // Crop each strike to the boot baseline. Mirroring uses the same planted pivot.
 function drawSmash(){
@@ -1535,9 +1531,9 @@ function blinkPetals(u,span,palette){
  }
  C.restore()
 }
-function blinkFlash(u,dir){
+function blinkFlash(u,x,y,dir){
  const [color,light]=silk[run.skin]
- C.save();C.translate(p.x+dir*41,407-p.h);C.scale(dir,1)
+ C.save();C.translate(x,y);C.scale(dir,1)
  C.globalAlpha*=(1-u)**2
  halo(0,0,62,color)
  C.rotate(.53)
@@ -2796,7 +2792,12 @@ function simulate(dt){
    p.flight.arrived=true;labSound('blinkLand')
  }
  p.x=p.from+(p.to-p.from)*progress
- if(!roam&&!p.struck&&(abs(p.x-b.x)<90||(isSoul()?u>.88:progress>.985))){p.struck=true;const tint=isSoul()?stageTint():colors.r;hit(!isSoul()?90:soulIndex()===2?85:165,tint,{x:p.x,y:365-p.h})}
+ if(!roam&&!p.struck&&(abs(p.x-b.x)<90||(isSoul()?u>.88:progress>.985))){
+   p.struck=true
+   const hp=b.hp,soul=isSoul()
+   hit(!soul?90:soulIndex()===2?85:165,soul?stageTint():colors.r,{x:p.x,y:365-p.h})
+   if(!soul&&b.hp<hp)b.impact.blinkDir=p.flight.dir
+ }
  }else if(!p.down&&!airCombo()){
    const jumpHeight=p.jumping?p.h:0
    move(dt)
@@ -3496,6 +3497,10 @@ function drawBossImpact(){
  const {at,dx,y,color,dir}=b.impact
  const age=cheer&&b.reaction?.kind==='defeat'?cheer.age:t-at
  if(age<0||age>=.21)return
+ if(!soft&&b.impact.blinkDir){
+   if(age<.107)blinkFlash(age/.107,b.x+dx,y,b.impact.blinkDir)
+   return
+ }
  const defeated=b.reaction?.kind==='defeat',interrupted=b.reaction?.kind==='interrupt'
  const q=age/.21,r=(defeated?41:interrupted?31:24)*(1+q*.7)
  const x=b.x+dx,tint=interrupted?stage.color:color
