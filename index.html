@@ -451,17 +451,18 @@ window.addEventListener('resize',fitResolution)
 let mode='intro',p,b,t,shots,fx,held,cd,shake,muted=false,ac,clock=0
 const stages=[
  {name:'風羽劍客',art:'crane-stage',hp:760,w:252,feet:[608,603,538,550],color:'#73f4dc',moves:['wall','fire','cyclone','high','dash','wall','high','cyclone','dash'],hint:'跳低刃、蹲高刃，用飛仙穿過風牆',rage:'風勢加速',damage:12},
- {name:'赤翼魔將',art:'ember-stage',hp:1080,w:318,feet:[559,559,505,523],color:'#ffb453',moves:['blade','rush','spin','quake','cleave','blade','rain','rush','quake'],hint:'橫移躲落劍，跳過突襲與裂地',rage:'熔岩爆發',damage:18},
+ {name:'赤翼魔將',art:'ember-stage',hp:1080,w:318,feet:[559,559,505,523],color:'#ffb453',moves:['blade','rush','quake','spin','cleave','rush','rain','spin'],hint:'橫移躲落劍，跳過突襲與裂地',rage:'熔岩爆發',damage:18},
  {name:'朧月妖狐',art:'boss',hp:1400,w:316,feet:[557,557,564,564],color:'#bb93ff',moves:['fire','moon','maiden','high','rain','dash','moon','maiden','high','rain'],hint:'尾獸玉蓄力時，用傾城打斷或爬到繩頂',rage:'妖力覺醒',damage:16},
  {name:'尼斯湖雪怪',hp:1260,color:'#69efef',moves:['roll','bite','flurry','winter'],hint:'跳過雪球，離開冰圈或用傾城打斷蓄力',rage:'冰湖狂暴',damage:14}
 ]
 let level=0,stage,total=0,retry=false,loss=null,cheer=null
-let entryHp=100,roam=false,trial=false
-function reset(n=0,hp=100){
- roam=trial=false;entryHp=hp
+let entryHp=100,entryInternalDamage=0,roam=false,trial=false
+const internalDamageTint='#ffc46e'
+function reset(n=0,hp=100,internalDamage=0){
+ roam=trial=false;entryHp=hp;entryInternalDamage=internalDamage
  cheer=null;loss=null;level=n;stage=stages[n]
  if(n===0&&!retry)total=0
- t=shake=0;p={fire:0,chain:0,h:0,vy:0,rope:0,lock:0,duck:false,x:189,hp,inv:0,action:'',until:0,dir:1};b={x:772,hp:stage.hp,stun:0,next:1.45,index:0,move:'',phase:1};shots=[];fx=[];cd={};keys.clear()
+ t=shake=0;p={fire:0,chain:0,h:0,vy:0,rope:0,lock:0,duck:false,x:189,hp,internalDamage,inv:0,action:'',until:0,dir:1};b={x:772,hp:stage.hp,stun:0,next:1.45,index:0,move:'',phase:1};shots=[];fx=[];cd={};keys.clear()
 }
 reset()
 function snd(f,l=.1,to=f){
@@ -500,7 +501,7 @@ function start(){
 }
 function pause(){
  if(menu.open)return
- if(mode==='play')screen('pause','暫停中',roam?'走到左右出口即可換區。旗幟前單獨按 ↑ 進入。':stage.hint+(isSoul()?'':'。Q 連按推砸、下砸，稍後再按轉身甩玉，左右可指定方向，折返處傷害最高。E 誘敵，接觸前按 W 得狐火，滿火再擋可回血。R 消耗一火。'),'繼續')
+ if(mode==='play')screen('pause','暫停中',roam?'走到左右出口即可換區。旗幟前單獨按 ↑ 進入。':stage.hint+(isSoul()?'':'。Q 連按推砸、下砸，稍後再按轉身甩玉，左右可指定方向，折返處傷害最高。E 誘敵。W 普通格擋累積內傷，挨打時一併扣血。完美格擋會清除內傷並得狐火，滿火再擋可回血。R 消耗一火。'),'繼續')
  else if(mode==='pause')start()
 }
 $('#restart').onclick=retreat
@@ -667,10 +668,16 @@ function burst(x,y,c,n=14){
  for(let i=0;i<n;i++){let a=2*PI*random(),v=35+random()*165;fx.push({x,y,c,vx:v*cos(a),vy:v*sin(a),life:.42,dur:.42})}
 }
 function harm(damage=stage.damage,guardable=true){
- if(t<p.inv||(guardable&&foxBlock(damage)))return false
- p.chainEnd=0
+ if(damage<=0||t<p.inv||(guardable&&foxBlock(damage)))return false
+ const internalDamage=p.internalDamage
+ const lost=Math.min(p.hp,damage+internalDamage)
+ if(internalDamage||p.healthMeterAnimation)animateHealthMeter('hit')
+ p.internalDamage=0
+ p.hp-=lost;p.chainEnd=0
  if(!isSoul()){p.queue=null;if(p.action==='palm'||p.action==='q'){p.action='';p.until=t}}
- p.flinch=t+.14;p.hp=Math.max(0,p.hp-damage);p.inv=t+.93;shake=9;snd(155,.2,44);burst(p.x,389-p.h,'#ff647e');text('−'+damage,p.x,315-p.h,'#ff909b');return true
+ p.flinch=t+.14;p.inv=t+.93;shake=9;snd(155,.2,44);burst(p.x,389-p.h,'#ff647e')
+ text('−'+lost+(internalDamage?' · 內傷發作':''),p.x,315-p.h,'#ff909b')
+ return true
 }
 function knockdown(damage,dir=sign(p.x-b.x)||-1){
  if(t<p.inv)return
@@ -856,13 +863,13 @@ function orb(x,y,r,trail,apex=false){
  C.restore()
 }
 function spiritWard(y){
- const flash=p.flash>t,age=t-p.at
- if(!flash&&(p.action!=='w'||age>=foxRules.block))return
- const perfect=flash||age<=perfectWindow(),[petals,light,ink]=silk[run.skin]
- const outline=perfect?'#ffdf88':'#b6efff',stroke=perfect?'#fff7d2':'#e2ffff'
- const fade=flash?unit((p.flash-t)/.23):1
- const r=soft?99:flash?103+26*(1-fade):100-14*(1-unit(age/.08))**2
- C.save();C.translate(p.x,y);C.globalAlpha=fade
+ const age=t-p.at
+ if(p.action!=='w'||age>=foxRules.block)return
+ const [petals,light,ink]=silk[run.skin]
+ const outline='#b6efff',stroke='#e2ffff'
+ const r=soft?99:100-14*(1-unit(age/.08))**2
+ C.save();C.translate(p.x,y)
+ C.globalAlpha=.78
  const tint=C.createRadialGradient(0,0,r*.44,0,0,r)
  tint.addColorStop(0,ink+'00');tint.addColorStop(.83,ink+'42');tint.addColorStop(1,petals+'66')
  oval(0,0,r,r,tint)
@@ -877,7 +884,6 @@ function spiritWard(y){
    else blossom(r,0,8,0,light,petals)
    const d=r+5
    for(let j=1;j<6;j++)oval(d*cos(j*PI/18),d*sin(j*PI/18),1.25,1.25,outline)
-   if(flash)gleam(r+17,0,12,light)
  }
  C.restore()
 }
@@ -1133,20 +1139,26 @@ function jadeStep(s,dt){
 function foxBlock(damage){
  if(isSoul()||p.action!=='w'||t-p.at>foxRules.block||t<p.inv)return false
  const perfect=t-p.at<=perfectWindow()+1e-8
- const tint=perfect?'#ffe697':'#a3dfff'
- burst(p.x,375-p.h,tint,perfect?25:9)
+ const tint=perfect?'#ffe697':internalDamageTint
+ p.guardClash={perfect,dir:sign(b.x-p.x)||p.dir||1,at:healthMeterTime}
  if(!perfect){
-   const chip=Math.ceil(damage*.25)
-   p.hp=Math.max(0,p.hp-chip);cd.w=p.until
-   text('格擋 −'+chip,p.x,292-p.h,tint);snd(260,.12,110);return true
+   const chip=Math.min(Math.ceil(damage*.25),p.hp-p.internalDamage)
+   if(chip)animateHealthMeter('block')
+   p.internalDamage+=chip;cd.w=p.until
+   text(chip?'格擋 · 內傷 +'+chip:'格擋 · 內傷已滿',p.x,292-p.h,tint)
+   snd(260,.12,110)
+   return true
  }
- p.until=cd.w=t;p.queue=null;p.action='';p.flash=t+.23
+ const cleared=p.internalDamage?' · 內傷消除':''
+ if(cleared)animateHealthMeter('perfect')
+ p.internalDamage=0
+ p.until=cd.w=t;p.queue=null;p.action=''
  if(t<p.chainEnd)p.chainEnd=t+foxRules.chain
  shake=5;snd(930,.17,1720)
  if(p.fire<3){
-   p.fire++;text('完美格擋',p.x,285-p.h,tint)
+   p.fire++;text('完美格擋'+cleared,p.x,285-p.h,tint)
  }else{
-   text('奪魄',p.x,285-p.h,tint)
+   text('奪魄'+cleared,p.x,285-p.h,tint)
    shots.push({k:'soulFire',age:0,x:p.x,y:370-p.h,trail:[]})
  }
  return true
@@ -1239,7 +1251,65 @@ function lureStep(){
  if(age>b.travel+.44){b.move='';b.next=t+.64}
  return true
 }
-function foxEffects(){
+function guardGlint(x,y,size,color){
+ C.beginPath()
+ C.moveTo(x-size,y);C.lineTo(x-2,y-2);C.lineTo(x,y-size)
+ C.lineTo(x+2,y-2);C.lineTo(x+size,y);C.lineTo(x+2,y+2)
+ C.lineTo(x,y+size);C.lineTo(x-2,y+2);C.closePath()
+ C.fillStyle=color;C.fill()
+}
+function drawGuardClash(y){
+ const clash=p.guardClash
+ if(!clash)return false
+ const age=healthMeterTime-clash.at,duration=clash.perfect?.29:.19
+ if(age>=duration)return false
+ const q=soft?0:unit(age/duration)
+ C.save()
+ C.globalAlpha=soft?.85:1-q*q
+ if(clash.perfect){
+   const radius=71+q*62
+   bossRing(p.x,y,radius,radius*.83,'#fff2ae')
+   bossRing(p.x,y,radius-9,(radius-9)*.83,'#ffd067',.7)
+   for(let i=0;i<6;i++){
+     const a=i*PI/3
+     const x=p.x+cos(a)*radius,py=y+sin(a)*radius*.83
+     guardGlint(x,py,i%2?6:11,i%2?'#ffe09d':'#fffdec')
+     if(!soft)petal(x-cos(a)*14,py-sin(a)*12,5,a,'#e6bfff')
+   }
+ }else{
+   C.translate(p.x+clash.dir*(51+q*10),y);C.scale(clash.dir,1)
+   C.beginPath();C.moveTo(0,-52);C.lineTo(25,-40);C.lineTo(36,-13)
+   C.lineTo(36,13);C.lineTo(25,40);C.lineTo(0,52);C.closePath()
+   C.fillStyle='#447fb78a';C.fill()
+   C.strokeStyle='#b8e6f3';C.lineWidth=2.5;C.stroke()
+   C.beginPath();C.moveTo(4,-41);C.lineTo(19,-32);C.lineTo(28,-11)
+   C.moveTo(28,11);C.lineTo(19,32);C.lineTo(4,41)
+   C.strokeStyle='#e6f5fa';C.lineWidth=1.5;C.stroke()
+   for(let i=-2;i<=2;i++){
+     const x=32+q*(16+abs(i)*9),py=i*9+i*q*8+q*q*12
+     box(x,py,4-2*q,2,internalDamageTint)
+   }
+ }
+ C.restore()
+ return true
+}
+function drawInternalRecovery(y,meter){
+ if(!meter?.flash)return
+ const u=unit(meter.flashAge/.17)
+ C.save();C.globalAlpha=meter.flash
+ halo(p.x,y+17,56,'#80f8bc')
+ bossRing(p.x,470-p.h,27+u*31,7+u*5,'#beffda',.86)
+ for(let i=0;i<5;i++){
+   const side=i%2?1:-1
+   const x=p.x+side*(23+i*5+6*u)
+   const py=y+34-i*16-u*(21+i*2)
+   const r=i===2?7:4
+   box(x-r,py-1,r*2+1,2,'#ebfff3')
+   box(x-1,py-r,2,r*2+1,'#ebfff3')
+ }
+ C.restore()
+}
+function foxEffects(meter){
  if(b.lured||b.move==='lure'&&!b.fired){
    label('♥',b.x,187+sin(t*9)*5,32,colors.e)
    if(b.move==='lure'){
@@ -1247,7 +1317,8 @@ function foxEffects(){
    }
  }
  const y=378-p.h
- spiritWard(y)
+ if(!drawGuardClash(y))spiritWard(y)
+ drawInternalRecovery(y,meter)
  for(const mist of p.mists||[])if(t-mist.returnAt<mist.returnDuration)drawRestoration(mist)
  recoveryGlow()
  if(p.impact&&!soft){
@@ -1910,6 +1981,50 @@ function zones(){
  return b.phase===2?[b.aim-230,b.aim,b.aim+230]:[b.aim]
 }
 const C=ctx
+let healthMeterTime=0
+const healthMeterTiming={block:.19,hit:.23,perfect:.33}
+function animateHealthMeter(kind){
+ if(soft)return
+ const shown=playerHealthMeter()
+ p.healthMeterAnimation={kind,at:healthMeterTime,hp:shown.hp,internalDamage:shown.internalDamage}
+}
+function playerHealthMeter(){
+ const {hp,internalDamage,healthMeterAnimation:a}=p
+ if(!a)return {hp,internalDamage,flash:0}
+ const age=healthMeterTime-a.at,duration=healthMeterTiming[a.kind]
+ if(age>=duration){
+   p.healthMeterAnimation=null
+   return {hp,internalDamage,flash:0}
+ }
+ const perfect=a.kind==='perfect',flashLead=perfect?.075:0
+ const u=unit((age-flashLead)/(duration-flashLead))
+ const eased=1-(1-u)**3
+ const flash=perfect?.86*unit(age/.035)*(1-unit((age-.035)/.135)):0
+ return {
+   hp:a.hp+(hp-a.hp)*eased,
+   internalDamage:a.internalDamage+(internalDamage-a.internalDamage)*eased,
+   flash,flashAge:age
+ }
+}
+function healthMeter(x,y,w,h,hp,max,color,internalDamage=0,flash=0){
+ const healthy=w*(hp-internalDamage)/max,filled=w*hp/max
+ box(x,y,w,h,'#52405e')
+ box(x,y,healthy,h,color)
+ box(x,y,healthy,3,'#fffa')
+ if(!internalDamage)return
+ box(x+healthy,y,filled-healthy,h,internalDamageTint)
+ C.save()
+ C.beginPath();C.rect(x+healthy,y,filled-healthy,h);C.clip()
+ C.lineWidth=1.5;C.strokeStyle='#754a367a'
+ for(let i=x+healthy-h;i<x+filled;i+=7){
+   C.beginPath();C.moveTo(i,y+h);C.lineTo(i+h,y);C.stroke()
+ }
+ if(flash>0){
+   C.globalAlpha*=flash
+   box(x+healthy,y,filled-healthy,h,'#fff8df')
+ }
+ C.restore()
+}
 function box(x,y,w,h,c){C.fillStyle=c;C.fillRect(x,y,w,h)}
 function oval(x,y,r,h,c){C.fillStyle=c;C.beginPath();C.ellipse(x,y,r,h,0,0,PI*2);C.fill()}
 function label(s,x,y,size,c='white',align='center'){
@@ -2422,6 +2537,7 @@ function draw(){
  if(!soft&&shake)C.translate((random()-.5)*shake,(random()-.5)*shake)
  backdrop()
  if(mode==='intro'){C.restore();drawControls();return}
+ const meter=playerHealthMeter()
  if(roam){C.translate(-camera(),0);scenery()}
  if(!cheer&&!b.entering)for(const x of activeRopes())drawLine(x)
  if(!loss&&!cheer&&b.wall&&t<b.wall.end)drawWall(b.wall.x,false)
@@ -2521,7 +2637,7 @@ function draw(){
    box(x-31,cy,62,5,'#311733')
    box(x-31,cy,62*clamp((d.end-t)/(d.end-d.at),0,1),5,'#ffd27a')
  }
- if(!isSoul()&&!loss&&!cheer)foxEffects()
+ if(!isSoul()&&!loss&&!cheer)foxEffects(meter)
  if(p.charm>t&&!loss&&!cheer)label('♥',p.x,300-p.h,34,'#ff7fc8')
  if(airCombo())drawCuts()
  if(!behind&&(!isSoul()||maiden())&&p.action==='q'&&!p.released){
@@ -2605,10 +2721,14 @@ function draw(){
  else if(b.entering)entranceTitle()
  else if(mode!=='intro'){
  box(0,0,960,79,'#0d0a21ca')
- for(let [x,w,hp,m,c,title] of [[27,313,p.hp,100,'#ff93b4',maiden()?'朧月狐姬':heroName()],[473,460,b.hp,stage.hp,b.phase===2?'#ff725e':stage.color,(reaction?.r.form===4||bossVisualForm()===4?'朧月狐姬':stage.name)+(b.phase===2?' · 怒':'')]]){
- label(title,x,34,23,'#fff0ea','left');label(hp+' / '+m,x+w,34,19,'#fff','right')
- box(x,46,w,14,'#52405e');box(x,46,w*hp/m,14,c);box(x,46,w*hp/m,3,'#fffa')
- }
+ label(maiden()?'朧月狐姬':heroName(),27,34,23,'#fff0ea','left')
+ label(p.hp+' / 100',340,34,19,'#fff','right')
+ healthMeter(27,46,313,14,meter.hp,100,'#ff93b4',meter.internalDamage,meter.flash)
+ if(p.internalDamage)label('內傷 '+p.internalDamage,27,75,15,internalDamageTint,'left')
+ const bossTitle=reaction?.r.form===4||bossVisualForm()===4?'朧月狐姬':stage.name
+ label(bossTitle+(b.phase===2?' · 怒':''),473,34,23,'#fff0ea','left')
+ label(b.hp+' / '+stage.hp,933,34,19,'#fff','right')
+ healthMeter(473,46,460,14,b.hp,stage.hp,b.phase===2?'#ff725e':stage.color)
  if(!isSoul()&&!cheer&&!loss)foxHud()
  if(cheer)drawCheer()
  label(Math.floor(total)+'s',402,49,24,'#ffdb98')
@@ -2640,6 +2760,7 @@ function drawControls(){
 }
 let last=0
 function loop(now){let dt=Math.min(.06,(now-last)/1000);last=now;if(menu.open)dt=0;if(mode==='play'||mode==='intro')clock+=dt
+ if(mode==='play'||mode==='fall'||mode==='end')healthMeterTime+=dt
  if(loss)animateLoss(dt)
  while(dt>0&&mode==='play'){
    if(p.hitStop>0){
@@ -3088,7 +3209,7 @@ const areas={
 }
 const outfits=['初櫻','殘燼緋衣','霜月琉璃','緋花羽衣','靈泉白梅']
 const saveKey='rihua.garden.v1'
-const fresh=()=>({room:'garden',seen:['garden'],won:[],events:[],hp:100,owned:[0],skin:0,seconds:0})
+const fresh=()=>({room:'garden',seen:['garden'],won:[],events:[],hp:100,internalDamage:0,owned:[0],skin:0,seconds:0})
 let saved=false,storageOK=true
 function readRun(){
  try{
@@ -3097,6 +3218,7 @@ function readRun(){
    if(!['seen','won','owned','events'].every(k=>Array.isArray(d[k])))return fresh()
    if(!d.owned.includes(0)||!d.owned.includes(d.skin)||!outfits[d.skin])return fresh()
    if(d.room==='peak'&&!(d.won.includes(0)&&d.won.includes(1)))return fresh()
+   if(!Number.isInteger(d.internalDamage)||d.internalDamage<0||d.internalDamage>d.hp)d.internalDamage=0
    if(!Number.isInteger(d.soulHp)||d.soulHp<1||d.soulHp>100)d.soulHp=100
    saved=true;return d
  }catch{storageOK=false;return fresh()}
@@ -3119,7 +3241,7 @@ function goRoom(room,x=480){
  }
  run.room=room;add(run.seen,room)
  story=-1;retry=false;bathing=null;scenicEffects.clear()
- reset(areas[room].boss??2,heroHP());roam=true
+ reset(areas[room].boss??2,heroHP(),heroInternalDamage());roam=true
  total=run.seconds;face=x>600?-1:1;p.x=x;b.hp=0;b.x=1300;b.next=Infinity
  noticeEnd=0;screen('play');persist();updateUse()
 }
@@ -3129,7 +3251,7 @@ function fight(){
  if(mirror&&run.nessieDefeated)return
  if(!mirror&&(room.boss==null||!canChallenge(room.boss)||room.boss===2&&!unlocked()))return
  roam=false;retry=false
- reset(mirror?3:room.boss,mirror?100:heroHP());trial=mirror
+ reset(mirror?3:room.boss,mirror?100:heroHP(),mirror?0:heroInternalDamage());trial=mirror
  beginEntrance()
  total=run.seconds;screen('play');snd(222,.32,680)
 }
@@ -3156,7 +3278,7 @@ function recordWin(){
    add(run.events,'mirror')
    cheer.newSkin=unlockOutfit(2)
  }else{
-   add(run.won,level);run.hp=p.hp;run.seconds=total
+   add(run.won,level);run.hp=p.hp;run.internalDamage=p.internalDamage;run.seconds=total
  }
  persist()
 }
@@ -3533,7 +3655,9 @@ function worldHud(){
  const a=areas[run.room]
  box(0,0,960,75,'#0d092398')
  label(heroName()+'  '+heroHP()+' / 100',25,33,21,'#ffe0f1','left')
- box(25,47,212,9,'#49273d');box(25,47,212*heroHP()/100,9,'#ff96be')
+ const internalDamage=heroInternalDamage()
+ healthMeter(25,47,212,9,heroHP(),100,'#ff96be',internalDamage)
+ if(internalDamage)label('內傷 '+internalDamage,25,70,14,internalDamageTint,'left')
  label((passages[run.room]?'隱藏地圖 · ':'')+a.name,480,46,29,a.color)
  label(run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+run.won.length+' / 2',930,45,23,'#ffdfae','right')
  const [action,actionLabel]=door()??[]
@@ -3794,6 +3918,7 @@ const soulIndex=()=>complete()?souls.findIndex(v=>v.id===run.hero):-1
 const isSoul=()=>soulIndex()>=0
 const heroName=()=>isSoul()?stages[soulIndex()].name:'璃花'
 const heroHP=()=>isSoul()?run.soulHp:run.hp
+const heroInternalDamage=()=>isSoul()?0:run.internalDamage
 // Story victories unlock rematches permanently. A win closes only the current room's gate.
 const canChallenge=i=>(complete()||!run.won.includes(i))&&!(areas[run.room].boss===i&&run.bossDefeated)
 const byCrystal=()=>complete()&&roam&&mode==='play'&&run.room==='garden'&&abs(p.x-crystalX)<70&&!p.h
@@ -4012,7 +4137,7 @@ const bathStretchLength=3.75,bathIdleCycle=8.5,bathWashSide=2.5
 let bathing=null
 function reviveHere(){
  const x=loss.origin
- cd={};p={fire:0,chain:0,x,h:0,vy:0,rope:0,lock:0,duck:false,hp:entryHp,inv:t+1.6,action:'',until:0,dir:sign(b.x-x)||1}
+ cd={};p={fire:0,chain:0,x,h:0,vy:0,rope:0,lock:0,duck:false,hp:entryHp,internalDamage:entryInternalDamage,inv:t+1.6,action:'',until:0,dir:sign(b.x-x)||1}
  b.hp=stage.hp;b.phase=1
  b.wall=b.detonation=null
  b.next=t+1.25
@@ -4032,7 +4157,7 @@ function visitSpring(revive=false){
 }
 function arriveSpring(){
  const first=!run.owned.includes(4)
- run.hp=100
+ run.hp=100;run.internalDamage=0
  add(run.owned,4)
  run.skin=4
  goRoom('bath',(poolL+poolR)/2)
@@ -4099,9 +4224,9 @@ function updateBath(dt){
  }else soak.idleAge+=dt
  if(!soak.healed&&soak.age>=soakTime){
    soak.healed=true
-   p.hp=100
+   p.hp=100;p.internalDamage=0
    if(isSoul())run.soulHp=100
-   else run.hp=100
+   else{run.hp=100;run.internalDamage=0}
    persist()
    notifyWorld('泡湯完畢　✦　生命已回滿')
    snd(523,.35,880)
