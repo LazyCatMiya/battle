@@ -287,6 +287,29 @@ aside:not(.cover) #listen{display:none}
 #combatHints div{font-size:14px;line-height:1.6;color:#f9d9e1;margin:12px 0}
 #combatHints button{width:100%;border-color:#ffce9b;color:#ffe1b1;min-height:40px}
 #showHints{white-space:nowrap;color:#ffdfad}
+#epilogue{position:absolute;inset:0;display:grid;justify-items:center;align-content:start;gap:1cqw;padding:5% 5% 0;color:#fff3e6;text-align:center;pointer-events:none;text-shadow:0 2px 12px #211128;background:linear-gradient(#170e28d9,#170e285e 48%,transparent 80%);animation:epilogue-in 1.2s ease both}
+#epilogue[hidden]{display:none}
+#epilogue > *{grid-area:1/1}
+#epilogue h2,#epilogue p{margin:0}
+#epilogue h2{font:700 clamp(17px,4.5cqw,48px) Georgia,serif;letter-spacing:.12em}
+#epilogue p{font-size:clamp(11px,2.4cqw,24px);line-height:1.55}
+#epilogue > div{display:grid;justify-items:center;gap:1.5cqw;animation:epilogue-in .9s ease both}
+#epilogue > div[hidden]{display:none}
+#epilogue button{pointer-events:auto;min-height:36px}
+section:has(#endingRecord:not([hidden])){touch-action:pan-y}
+#epilogue:has(#endingRecord:not([hidden])){padding-block:clamp(5px,3cqw,29px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;touch-action:pan-y}
+#endingRecord h2{font-size:clamp(15px,3.6cqw,40px)}
+#epilogue #endingTime{font-size:clamp(10px,1.8cqw,18px)}
+#epilogue #endingThanks{margin-block:.35em;font-size:clamp(11px,2.15cqw,21px)}
+main > :is(header,nav,footer){transition:opacity .7s ease}
+main.scenic-view > :is(header,nav,footer){opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s .7s;pointer-events:none}
+@keyframes epilogue-in{from{opacity:0}to{opacity:1}}
+@keyframes epilogue-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ #endingVerse.fading{animation:epilogue-out .75s ease-in-out both}
+ #epilogue #endingRecord{animation-duration:1.7s}
+}
+@media(prefers-reduced-motion:reduce){#epilogue,#epilogue > div{animation:none}main > :is(header,nav,footer),main.scenic-view > :is(header,nav,footer){transition:none}}
 @media(max-width:540px){header strong{display:none}header{justify-content:flex-end}#showHints{font-size:12px;padding:5px}header button{white-space:nowrap}}
 @media(max-width:350px){header{gap:2px}header button,#showHints,#journal,#journal:after{font-size:10px;padding:3px}}
 </style>
@@ -304,7 +327,7 @@ const boot=(()=>{
  const panel=document.querySelector('#splash'),bar=panel.querySelector('progress')
  const [label,percent]=panel.querySelectorAll('span')
  const entryPacks=["entry", "entry-2", "entry-3", "pet-motion"]
- const packs=[...entryPacks,...["world", "combat", "combat-2", "combat-3", "combat-4", "combat-5", "boss-ember", "boss-fox", "boss-lake", "combat-6", "combat-7", "boss-counter-crane", "boss-counter-ember", "boss-counter-lake", "wardrobe", "souls", "souls-2"]]
+ const packs=[...entryPacks,...["world", "combat", "combat-2", "combat-3", "combat-4", "combat-5", "boss-ember", "boss-fox", "boss-lake", "combat-6", "combat-7", "boss-counter-crane", "boss-counter-ember", "boss-counter-lake", "wardrobe", "ending", "souls", "souls-2"]]
  const registered=new Map(),requests=new Map()
  let decoded=0,expected=37,full,complete=false,failed=false
  function update(){
@@ -360,7 +383,7 @@ const boot=(()=>{
    // A fresh trail (including the red robe earned here) uses the entry pack.
    // Other checkpoints and the standalone combat lab need the full catalogue.
    const entryOnly=!lab&&run.room==='pass'&&[0,3].includes(run.skin)&&!isSoul()&&!run.springRequired
-   expected=entryOnly?37:136
+   expected=entryOnly?37:138
    try{
      if(entryOnly)await Promise.all(entryPacks.map(request))
      else await ready()
@@ -387,7 +410,17 @@ const boot=(()=>{
 </script>
 <main inert>
 <header><strong>璃花　✦　朧月之戰</strong><button id=journal>地圖・存檔</button><button id=sound>音效 開</button><button id=pause>暫停</button><button id=showHints aria-haspopup=dialog>戰鬥提示</button></header>
-<section><canvas width=960 height=540></canvas><button hidden id=use></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside></section>
+<section><canvas width=960 height=540></canvas><button hidden id=use></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside>
+<div id=epilogue hidden aria-live=polite>
+ <div id=endingVerse hidden><h2>朧月歸寂</h2><p>朧月已落，櫻庭如故。<br>此後的風聲，不再是戰鬥的序曲。</p></div>
+ <div id=endingRecord hidden>
+  <h2>璃花・朧月之戰</h2>
+  <p id=endingTime></p>
+  <p id=endingThanks>感謝你陪伴璃花走完這段旅程 <span aria-hidden=true>🌸</span></p>
+  <button id=endingContinue>繼續遊戲</button>
+ </div>
+</div>
+</section>
 <nav></nav><footer></footer></main>
 <div id=unsaved hidden>瀏覽器無法儲存進度</div>
 <dialog id=combatHints aria-label="戰鬥提示"><form method=dialog>
@@ -455,6 +488,7 @@ function setHint(key,value){
  try{localStorage.setItem(hintKey,JSON.stringify(hints))}catch{}
 }
 $('#showHints').onclick=()=>{
+ if(restScene||cheer?.firstClear)return
  centerStick();pointers.clear();keys.clear()
  for(const input of hintDialog.querySelectorAll('input'))input.checked=hints[input.name]
  updateCharmHintInput()
@@ -826,7 +860,7 @@ function start(){
  snd(450,.22,880)
 }
 function pause(){
- if(menu.open)return
+ if(menu.open||restScene||cheer?.firstClear)return
  if(mode==='play')screen('pause','暫停中','','繼續')
  else if(mode==='pause')start()
 }
@@ -875,6 +909,8 @@ function press(k){
  if(bossEntryDialog.open)return bossEntryInput(k)
  if(menu.open)return bookInput(k)
  if(lab&&k==='m')return toggleLab()
+ if(restScene)return restInput(k)
+ if(cheer?.firstClear)return
  if(k==='m')return journal()
  if(k==='v')return $('#sound').click()
  if(k==='p'||k==='escape')return pause()
@@ -1065,7 +1101,7 @@ onkeydown=e=>{
  e.preventDefault()
  if(!e.repeat)press(k)
 }
-onkeyup=e=>{keys.delete(key(e));if(inPass()&&!axis())passClock.hitDir=0};onblur=()=>{centerStick();pointers.clear();keys.clear();if(mode==='play'&&!menu.open&&!hintDialog.open&&!bossEntryDialog.open)pause()}
+onkeyup=e=>{keys.delete(key(e));if(inPass()&&!axis())passClock.hitDir=0};onblur=()=>{centerStick();pointers.clear();keys.clear();if(mode==='play'&&!restScene&&!cheer?.firstClear&&!menu.open&&!hintDialog.open&&!bossEntryDialog.open)pause()}
 function text(s,x,y,c='#fff'){fx.push({s,x,y,c,life:.8,dur:.8,vx:0,vy:-58})}
 function burst(x,y,c,n=14){
  for(let i=0;i<n;i++){let a=2*PI*random(),v=35+random()*165;fx.push({x,y,c,vx:v*cos(a),vy:v*sin(a),life:.42,dur:.42})}
@@ -3227,6 +3263,7 @@ function update(dt){
  resolveLab()
 }
 function simulate(dt){
+ if(restScene)return advanceRest(dt)
  if(crossing)return advanceCrossing(dt)
  if(story>=0){storyStep(dt);return}
  if(!cheer&&!b.entering)petStep(dt)
@@ -3432,7 +3469,7 @@ function simulate(dt){
 }
 function finishCombat(){
  const won=b.hp===0&&p.hp>0
- snd(won?420:210,.7,won?1250:45)
+ if(!won||lab||level!==2||run.won.includes(2))snd(won?420:210,.7,won?1250:45)
  if(won)celebrate();else lose()
 }
 function celebrate(){
@@ -3448,6 +3485,11 @@ function updateCheer(dt){
  const c=cheer
  c.age+=dt
  const age=c.age-c.land
+ if(c.firstClear){
+   p.h=Math.max(0,c.h-900*c.age*c.age)
+   if(age>=3.65)finishWin()
+   return
+ }
  if(!trial)p.x=c.x+(clamp(c.x,88,872)-c.x)*Math.min(1,c.age*4)
  if(age<0){p.h=Math.max(0,c.h-900*c.age*c.age);return}
  const u=clamp((age-.31)/.55,0,1)
@@ -4350,6 +4392,7 @@ function draw(){
  C.save()
  labCamera()
  if(!soft&&shake)C.translate((random()-.5)*shake,(random()-.5)*shake)
+ if(restScene)restCamera()
  backdrop()
  if(mode==='intro'){C.restore();drawControls();return}
  const meter=playerHealthMeter()
@@ -4365,6 +4408,7 @@ function draw(){
  if(!trial&&b.move)drawBossField(pre,unit((t-b.begin)/(b.go-b.begin)))
  if(b.move==='cyclone')drawCyclone()
  if(!trial&&b.entering)drawEntrance()
+ else if(cheer?.firstClear)drawFoxFarewell(reaction)
  else if(cheer&&reaction){
    oval(b.x,475,[86,116,110,89,59][reaction.r.form],14,'#130c32a0')
    drawBossReaction(reaction)
@@ -4397,13 +4441,14 @@ function draw(){
    }
  }
  if(!bathing&&(soft||isSoul()||p.action!=='r'||blinkPose(t-p.at)!==null))oval(p.x,475,Math.max(14,62-p.h*.17),p.action==='r'?7:10,'#190f3899')
- if(!isSoul()&&!loss&&!cheer)flightWake()
+ if(!isSoul()&&!loss&&!cheer&&!restScene)flightWake()
  const behind=turningJade()&&throwPhase()>.5&&throwPhase()<.86
  if(behind){
    const z=windup(pose());orb(z.x,z.y,17,p.trail)
  }
  const hurtFrame=heroHurtFrame()
- if(bathing)drawBather()
+ if(restScene)drawRestingHero()
+ else if(bathing)drawBather()
  else if(holding()&&!p.down&&!loss&&!cheer&&!petNeedsHead()&&!companion.perch)drawCarry()
  else if(isSoul())soulDraw()
  else if(p.down&&!cheer)drawRise(p.down)
@@ -4415,7 +4460,7 @@ function draw(){
  let name='idle',f=[0,1,2,3,2,4,5,1,2,4][Math.floor(clock*4)%10],cols=3,y=473-p.h,u=clamp((t-p.at)/(p.until-p.at),0,.999)
  let facing=b.entering?1:axis()||dir
  let x=p.x+labRecoil(true),size=actorSize(name,f)
- if(cheer){
+ if(cheer&&!cheer.firstClear){
    name='cheer-frames';f=cheer.frame;size=actorSize(name,f);facing=1
    y+=size*(.914-[477,466,458,420,471,476][f]/512)
  }else if(loss){
@@ -4464,7 +4509,7 @@ function draw(){
  }else sprite(name,f,cols,x,y,size,facing)
  C.globalAlpha=1
  }
- if(holding()&&!p.down&&!loss&&!cheer&&(petNeedsHead()||companion.perch||bathing)){
+ if(holding()&&!restScene&&!p.down&&!loss&&!cheer&&(petNeedsHead()||companion.perch||bathing)){
    const d=p.action?p.dir:face
    if(bathing)drawPetFrame(run.pet.kind,p.x+52*d,poolY-4,-d,2,84)
    else if(soft||p.action!=='r'||blinkPose(t-p.at)!==null)
@@ -4561,8 +4606,13 @@ function draw(){
  labDraw()
  drawKissBloom()
  if(reversal.kiss)drawCharmReversal()
+ if(restScene&&!soft)drawRestPetals()
  for(let v of fx){C.globalAlpha=Math.min(1,v.life*4);if(v.s)label(v.s,v.x,v.y,25,v.c);else if(!soft)box(v.x,v.y,6,6,v.c)}C.globalAlpha=1;drawBossWindup();C.restore()
- if(roam)worldHud()
+ if(cheer?.firstClear)drawPalaceFarewell()
+ else if(roam){
+   if(!restScene)worldHud()
+   else drawRestHud()
+ }
  else if(b.entering)entranceTitle()
  else if(mode!=='intro'){
  box(0,0,960,79,'#0d0a21ca')
@@ -5080,6 +5130,8 @@ function readRun(){
    if(!Number.isInteger(d.soulHp)||d.soulHp<1||d.soulHp>100)d.soulHp=100
    if(d.pet&&(!Object.hasOwn(petTypes,d.pet.kind)||(!d.pet.held&&(!Object.hasOwn(areas,d.pet.room)||!Number.isFinite(d.pet.x)))))delete d.pet
    d.bossTimes=validateBossTimes(d.bossTimes)
+   if(!d.won.includes(2)||!['return','rest','done'].includes(d.ending))delete d.ending
+   if(d.ending&&(!Number.isSafeInteger(d.clearTime)||d.clearTime<=0))delete d.clearTime
    saved=true;return d
  }catch{storageOK=false;return fresh()}
 }
@@ -5106,7 +5158,11 @@ function goRoom(room,x=480){
    run.bossDefeated=false
    run.nessieDefeated=false
  }
+ if(restScene)clearRest()
  run.room=room;add(run.seen,room)
+ const firstDawn=room==='garden'&&run.ending==='return'
+ if(firstDawn)run.ending='rest'
+ if(room==='peak'&&endingPending())run.bossDefeated=true
  story=-1;retry=false;bathing=null;frostLatchAt=null;scenicEffects.clear()
  reset(areas[room].boss??2,heroHP(),heroInternalDamage());roam=true
  face=x>600?-1:1;p.x=x;b.hp=0;b.x=1300;b.next=Infinity
@@ -5114,6 +5170,11 @@ function goRoom(room,x=480){
  restorePet()
  updatePetClimate()
  noticeEnd=0;screen('play');persist();updateUse()
+ if(firstDawn){
+   scenicEffects.set('chime',t)
+   ringGardenChime()
+   notifyWorld(endingBenchHint())
+ }
 }
 function fight(){
  const room=areas[run.room]
@@ -5144,7 +5205,12 @@ function recordWin(){
  }
  else{
    run.bossDefeated=true
-   cheer.firstClear=level===2&&!complete()
+   cheer.firstClear=level===2&&!run.won.includes(2)&&!isSoul()
+   if(cheer.firstClear){
+     run.ending='return'
+     run.clearTime=Math.max(1,Math.floor(battleElapsed*1000))
+     score.sync()
+   }
  }
  if(isSoul()){
    if(!trial)run.soulHp=p.hp
@@ -5161,7 +5227,7 @@ function finishWin(){
  const {frostUnlocked,firstClear}=cheer
  goRoom(run.room,trial?p.x:380)
  if(frostUnlocked)notifyWorld('左側冰紋寶箱已解鎖')
- else if(firstClear)notifyWorld('王門已重開 · 櫻月庭右側的靈魂水晶已甦醒')
+ else if(firstClear)notifyWorld('主線目標 · 返回櫻月庭')
 }
 function award(i){
  notifyWorld(i===1?'獲得新造型 · '+outfits[i]+'　赤燼橋捷徑已開啟':'已換上'+outfits[i])
@@ -5368,7 +5434,7 @@ function drawRecoveringPet(pet,c){
  if(poison>0)drawPoisonMark(x-14,422+(soft?0:sin(clock*3)*2),poison)
 }
 function drawLoosePet(){
- if(!petHere()||holding())return
+ if(!petHere()||holding()||restScene?.kitten)return
  const pet=run.pet,c=companion,x=pet.x,kind=pet.kind,size=petTypes[kind].size
  const stride=Math.floor(clock*10)%4
  const frame=c.rest>0?(c.sleep?3:0):4+stride
@@ -5943,7 +6009,7 @@ const mirrorX=83
 function byMirror(){
  return !isSoul()&&roam&&mode==='play'&&run.room==='garden'&&abs(p.x-mirrorX)<62&&p.h<35
 }
-function isLocal(a){return ['red','frost','kindle','stair'].includes(a)||a==='scenic'||a==='spring'||a==='souls'||a==='wardrobe'||a==='ash'||a==='palace'&&!unlocked()}
+function isLocal(a){return ['red','frost','kindle','stair','rest'].includes(a)||a==='scenic'||a==='spring'||a==='souls'||a==='wardrobe'||a==='ash'||a==='palace'&&!unlocked()}
 function localInteraction(){
  if(isLocal(door()?.[0]))interact()
 }
@@ -5958,7 +6024,7 @@ function enterGate(k){
  return true
 }
 function door(){
- if(bathing)return null
+ if(bathing||restScene)return null
  if(inPass()){
    if(marked('red')&&marked('shattered')&&abs(p.x-altarX)<106)return ['kindle','傳送至燼花社']
    if(needsRedChest()&&abs(p.x-chestX)<158&&!p.h&&!p.action)return ['red','打開朱漆衣箱']
@@ -5971,6 +6037,7 @@ function door(){
      return ['frost','打開冰紋寶箱']
  }
  if(!isSoul()&&run.room==='garden'&&abs(p.x-springX)<116&&p.h<35)return ['spring',run.owned.includes(4)?'進入靈泉':'查看靈泉']
+ if(canRest()&&abs(p.x-restX)<=restRange&&!p.h&&!p.jumping&&!p.duck&&!p.action)return ['rest','坐下休息']
  if(byCrystal())return ['souls','靈魂水晶']
  if(byMirror())return ['wardrobe','換裝鏡']
  const a=areas[run.room]
@@ -6050,6 +6117,7 @@ function bossEntryInput(k){
 function interact(){
  if(crossing||!roam||mode!=='play'||story>=0||menu.open||bossEntryDialog.open||hugging()||petWaking())return
  const a=door()?.[0]
+ if(a==='rest')return beginRest()
  if(a==='scenic')return activateScenicProp()
  if(a==='spring')return run.owned.includes(4)?visitSpring():notifyWorld('挑戰失敗後，可用 [down] 前往靈泉復活')
  if(a==='souls')journal('souls')
@@ -6367,6 +6435,7 @@ function backdrop(){
    }
  }
  const u=soft?0:clock
+ if(id==='garden'&&(endingPending()||restScene?.first))drawGardenDawn()
  if(id!=='cover'){
    const shade=C.createLinearGradient(0,120,0,490)
    shade.addColorStop(0,'#10082400')
@@ -6463,7 +6532,9 @@ function scenery(){
      drawVanity()
      if(needsMirror())pathSign(mirrorX,212,tapInteraction('換裝鏡'),'#ffb9ec')
    }
-   if(complete())crystalArt()
+   if(crystalAwake())crystalArt()
+   if(complete())drawGardenBench()
+   if(restScene)return
  }
  if(run.room==='mirror'){
    drawFrostChest()
@@ -6501,7 +6572,7 @@ function worldHud(){
  healthMeter(25,47,212,9,heroHP(),100,'#ff96be',internalDamage)
  if(internalDamage)label('內傷 '+internalDamage,25,70,14,internalDamageTint,'left')
  label((passages[run.room]?'隱藏地圖 · ':'')+a.name,480,46,29,a.color)
- label(inPass()?(p.fire?'✦ 狐火 × '+p.fire+'　[r] 可瞬斬':'[r] 需狐火'):run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+palaceBossCount()+' / 2',930,45,23,'#eed3e3','right')
+ label(inPass()?(p.fire?'✦ 狐火 × '+p.fire+'　[r] 可瞬斬':'[r] 需狐火'):endingObjective()||(run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+palaceBossCount()+' / 2'),930,45,23,'#eed3e3','right')
  const [action,actionLabel]=door()??[]
  const detail=bathing?.leaving?'回到浴池邊':bathing?(bathing.wash!==null?'搓洗中 · [jump] 離池':bathing.healed?'[down] 搓洗 · [jump] 離池':'泡湯中 · [down] 搓洗 · [jump] 離池'):
    action==='descend'?'[down] 返回風竹渡':
@@ -6519,7 +6590,8 @@ function worldHud(){
  box(0,486,960,54,'#110a24da')
  box(24,511,146,3,'#89708e')
  box(24+(run.room==='bath'?p.x/960:(p.x+margin)/(2160+(inPass()?passExtra:0)))*146-4,508,8,9,a.color)
- label(t<noticeEnd?notice:guide()||(inPass()?'':detail),480,523,27,'#fae7f0')
+ const objective=run.room==='garden'&&action!=='rest'?endingBenchHint():!action?endingObjective():''
+ label(restScene?'':t<noticeEnd?notice:guide()||(inPass()?'':objective||detail),480,523,27,'#fae7f0')
  if(showingRedReward())showRedReward()
  else if(showingSpring())showSpring()
  else if(showingFrost())showFrost()
@@ -6588,7 +6660,7 @@ function updateWardrobePortrait(painting,skin){
 }
 function journal(tab='map'){
  if(lab)return
- if(crossing||mode==='fall'||story>=0||cheer||$('#start').disabled)return
+ if(crossing||mode==='fall'||story>=0||cheer||restScene||$('#start').disabled)return
  const dressing=tab==='skins',crystal=tab==='souls'
  if(crystal&&!byCrystal())return
  if(dressing&&isSoul()){notifyWorld('僅璃花可使用換裝鏡');return}
@@ -6632,7 +6704,7 @@ function journal(tab='map'){
      '<div class="cross">'+['wind','garden','forge','ash'].map(node).join('')+'</div>'+
      '<div class="hidden-path">'+branch+'</div></div>'
    const note=document.createElement('p')
-   let hint=inPass()?'沿祭火密徑斬開擋路的樹，擊碎狐面才能前往燼花社。':needsMirror()?'從燼花社往左過赤燼橋，到櫻月庭左側查看換裝鏡。':(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'走到出口即可換區。旗幟前用 [up] 進入挑戰。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
+   let hint=inPass()?'沿祭火密徑斬開擋路的樹，擊碎狐面才能前往燼花社。':needsMirror()?'從燼花社往左過赤燼橋，到櫻月庭左側查看換裝鏡。':(endingPending()?endingObjective()+'。':run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'走到出口即可換區。旗幟前用 [up] 進入挑戰。')+(crystalAwake()?' 櫻月庭右側有靈魂水晶。':endingPending()?'':' 櫻月庭左側有換裝鏡。')
    if(run.room==='ash')hint+='　右側出口通往狐鈴參道。'
    if(run.pet&&!run.pet.held)hint+='　'+petTypes[run.pet.kind].name+'在'+areas[run.pet.room].name+'。'
    setControlHint(note,hint)
@@ -6841,14 +6913,14 @@ const souls=[
  {id:'nessie',skills:['冰彈','獵食','冰封','滾雪'],glyph:'冰牙雪滾'}
 ]
 const complete=()=>[0,1,2].every(i=>run.won.includes(i))
-const soulIndex=()=>complete()?souls.findIndex(v=>v.id===run.hero):-1
+const soulIndex=()=>crystalAwake()?souls.findIndex(v=>v.id===run.hero):-1
 const isSoul=()=>soulIndex()>=0
 const heroName=()=>isSoul()?stages[soulIndex()].name:'璃花'
 const heroHP=()=>isSoul()?run.soulHp:run.hp
 const heroInternalDamage=()=>isSoul()?0:run.internalDamage
 // Story victories unlock rematches permanently. A win closes only the current room's gate.
-const canChallenge=i=>!needsMirror()&&(!run.prologue||i!==1||run.won.includes(0))&&(complete()||!run.won.includes(i))&&!(areas[run.room].boss===i&&run.bossDefeated)
-const byCrystal=()=>complete()&&roam&&mode==='play'&&run.room==='garden'&&abs(p.x-crystalX)<70&&!p.h
+const canChallenge=i=>!needsMirror()&&(!run.prologue||i!==1||run.won.includes(0))&&(crystalAwake()||!run.won.includes(i))&&!(areas[run.room].boss===i&&run.bossDefeated)
+const byCrystal=()=>crystalAwake()&&roam&&mode==='play'&&run.room==='garden'&&abs(p.x-crystalX)<70&&!p.h
 const maiden=()=>isSoul()&&run.hero==='fox'&&run.maiden===true
 function titleRole(){
  const id=isSoul()?run.hero:'rihua'
@@ -7237,6 +7309,276 @@ function drawBathRipple(age,period,spread){
    box(x,y,2,3,'#c7f8ed');C.restore()
  }
 }
+const restX=1235,restSeat=425,restRange=18
+const restCell=256,restSeatPivot=161
+const restFacing=-1,restLapX=restX+23*restFacing,restPetLeap=.52
+const restTiming={turn:.14,bend:.46,sit:.64,settled:.78}
+const endingTiming={verse:2.8,verseFade:8.5,record:9.25}
+const restSettleLift=2,restBendDip=[4,7,9,5,6]
+const easeRest=u=>u*u*(3-2*u)
+let restScene=null
+const endingPending=()=>run.ending==='return'||run.ending==='rest'
+const crystalAwake=()=>complete()&&!endingPending()
+const canRest=()=>!isSoul()&&run.room==='garden'&&complete()
+function endingObjective(){
+ if(run.ending==='return')return '返回櫻月庭'
+ if(run.ending==='rest')return run.room==='garden'?'到櫻花樹下歇息':'返回櫻月庭'
+ return ''
+}
+function endingBenchHint(){
+ if(canRest()&&abs(p.x-restX)<112)return '走到長椅中央坐下'
+ if(run.ending!=='rest')return ''
+ return p.x<=restX?'往右走，到櫻花樹下的長椅 →':'← 到櫻花樹下的長椅'
+}
+function drawFoxFarewell(reaction){
+ const age=Math.max(0,cheer.age-cheer.land)
+ const dissolve=unit((age-.12)/1.7)
+ C.save()
+ if(reaction&&dissolve<1){
+   C.globalAlpha=1-dissolve
+   drawBossReaction(reaction)
+ }
+ const count=soft?5:23
+ for(let i=0;i<count;i++){
+   const drift=unit((age-i*.042)/1.48)
+   if(drift===0||drift===1)continue
+   const x=b.x+sin(i*3.6)*(20+i*3+drift*24)
+   const y=454-i*5-drift*132
+   C.globalAlpha=sin(PI*drift)*.86
+   const shade=i%3?'#b58afa':'#ffd8ff'
+   if(i%3===0)halo(x,y,13,shade)
+   petal(x,y,4+i%5,i+drift*3,shade)
+ }
+ C.restore()
+}
+function drawPalaceFarewell(){
+ const age=cheer.age-cheer.land
+ const alpha=unit((age-1.03)*1.2)*unit((3.65-age)*2.6)
+ if(!alpha)return
+ C.save();C.globalAlpha=alpha
+ const shade=C.createLinearGradient(0,65,0,308)
+ shade.addColorStop(0,'#130b23b0');shade.addColorStop(1,'#130b2300')
+ C.fillStyle=shade;C.fillRect(0,65,960,243)
+ label('朧月歸寂',480,185,58,'#fff0eb')
+ label('返回櫻月庭',480,225,21,'#efc5df')
+ C.restore()
+}
+function drawGardenDawn(){
+ C.save();C.globalCompositeOperation='screen'
+ if(restScene?.rising!=null)C.globalAlpha=1-unit(restScene.rising/.52)
+ const x=892-camera(),light=C.createRadialGradient(x,109,10,x,143,540)
+ light.addColorStop(0,'#ffcb7594')
+ light.addColorStop(.42,'#fa907846')
+ light.addColorStop(1,'#bc719112')
+ C.fillStyle=light;C.fillRect(0,0,960,540)
+ C.restore()
+}
+function ringGardenChime(){
+ snd(784,.64,782)
+ snd(1175,.42,1173)
+}
+function drawGardenBench(){
+ oval(restX,473,102,7,'#25152865')
+ C.drawImage(img.endingBench,restX-108,restSeat-2,216,52)
+}
+function restingKitten(){
+ const pet=run.pet
+ if(!pet||pet.fainted||pet.wet)return null
+ const left=camera()-65,right=camera()+1025
+ const here=pet.room===run.room
+ const held=!!pet.held
+ const x=held?p.x-43:here?clamp(pet.x,left,right):
+   ['forge','ash','pass'].includes(pet.room)?right:left
+ const distance=abs(restLapX-x)
+ const approach=held?0:Math.max(0,distance-73)/400
+ const takeoff=distance>73&&!held?restLapX-sign(restLapX-x)*73:x
+ return {x,held,takeoff,approach,jumpAt:Math.max(restTiming.settled,.16+approach)}
+}
+function beginRest(){
+ const fromX=p.x
+ restScene={age:0,stage:0,fromX,fromFace:face,first:run.ending==='rest',
+   kitten:restingKitten(),rising:null}
+ p.action='';p.queue=null;p.h=p.vy=0;p.duck=p.jumping=false;shots=[];fx=[]
+ keys.clear();centerStick();pointers.clear()
+ updateUse()
+}
+function clearRest(){
+ restScene=null
+ $('main').classList.remove('scenic-view')
+ $('#epilogue').hidden=true
+ $('#endingVerse').classList.remove('fading')
+ for(const card of $('#epilogue').children)card.hidden=true
+}
+function startRising(){
+ const scene=restScene
+ if(scene.rising!==null||scene.age<restTiming.settled)return
+ if(scene.kitten){
+   const pose=restingKittenPose(scene)
+   const fromLap=scene.age>=scene.kitten.jumpAt
+   const endX=fromLap?restX-82:pose.x
+   scene.kitten.exit={...pose,endX,fromLap,visible:pose.x>camera()-40&&pose.x<camera()+1000}
+ }
+ scene.riseHud=restHudFade(scene.age)
+ scene.rising=0
+ scene.riseX=p.x
+ $('main').classList.remove('scenic-view')
+}
+function continueEnding(){
+ if(!restScene?.first||restScene.stage!==2||restScene.rising!==null)return
+ run.ending='done'
+ persist()
+ $('#epilogue').hidden=true
+ startRising()
+ score.sync()
+}
+function restInput(k){
+ const scene=restScene
+ if(scene.first){
+   if(scene.stage===2&&['up','enter',' '].includes(k))continueEnding()
+   return
+ }
+ if(['a','d','up','down'].includes(k))startRising()
+}
+function advanceRest(dt){
+ const scene=restScene
+ const previousAge=scene.age
+ scene.age+=dt
+ if(scene.rising!==null){
+   scene.rising+=dt
+   p.x=scene.riseX+(restX-46-scene.riseX)*unit(scene.rising/.52)
+   if(scene.rising<.52)return
+   if(scene.kitten&&!scene.kitten.held&&scene.kitten.exit.visible){
+     Object.assign(run.pet,{room:'garden',x:clamp(scene.kitten.exit.endX,55-margin,eastBound()-15)})
+     delete run.pet.home
+     delete run.pet.climateCrying
+     delete run.pet.exposedAt
+     companion={rest:1.4,dir:restFacing,wet:false}
+     persist()
+   }
+   face=restFacing
+   const awakened=scene.first
+   clearRest();updateUse()
+   if(awakened){
+     score.sync()
+     notifyWorld('靈魂水晶已甦醒 · 從長椅往左走')
+     snd(523,.65,1046)
+   }
+   return
+ }
+ p.x=scene.fromX+(restX-scene.fromX)*easeRest(unit(scene.age/restTiming.turn))
+ if(scene.age>=restTiming.turn)face=restFacing
+ if(previousAge<restTiming.settled&&scene.age>=restTiming.settled)$('main').classList.add('scenic-view')
+ if(scene.first){
+   if(previousAge<endingTiming.verseFade&&scene.age>=endingTiming.verseFade)
+     $('#endingVerse').classList.add('fading')
+   const show=scene.age>=endingTiming.record?2:scene.age>=endingTiming.verse?1:0
+   if(show===scene.stage)return
+   scene.stage=show
+   const panel=$('#epilogue')
+   panel.hidden=false
+   Array.from(panel.children).forEach((card,i)=>{card.hidden=i!==show-1})
+   if(show===2){
+     const time=run.clearTime??run.bossTimes?.fox?.best
+     $('#endingTime').textContent='首次通關・朧月妖狐'+(time?'　'+formatBattleTime(time,true):'')
+     $('#endingContinue').focus({preventScroll:true})
+   }
+ }
+}
+function restCamera(){
+ const scene=restScene
+ if(soft)return
+ const pull=scene.first?.15*easeRest(unit(scene.age/.95))*(1-easeRest(unit((scene.age-1)/4.2))):0
+ const zoom=1+pull
+ const focus=restX-camera()
+ C.translate(focus,380);C.scale(zoom,zoom);C.translate(-focus,-380)
+}
+function restHudFade(age){
+ return soft?Number(age<restTiming.settled):1-unit((age-restTiming.settled)/.7)
+}
+function drawRestHud(){
+ const {age,riseHud,rising}=restScene
+ const alpha=rising===null?restHudFade(age):soft?1:riseHud+(1-riseHud)*unit(rising/.52)
+ if(!alpha)return
+ C.save();C.globalAlpha=alpha;worldHud();C.restore()
+}
+function drawRestPetals(){
+ for(let i=0;i<14;i++){
+   const u=(i*.381+clock*(.09+i%4*.018))%1
+   const x=restX-390+i*44+u*155+24*sin(u*10+i)
+   const y=120+u*367
+   C.save();C.globalAlpha=.74*sin(PI*u)
+   petal(x,y,3+i%4,u*7+i,i%3?'#ffc6dd':'#fff0e3')
+   C.restore()
+ }
+}
+function drawRestingHero(){
+ const scene=restScene
+ const pivotX=p.x
+ if(scene.rising!==null){
+   const seated=1-unit(scene.rising/.38)
+   C.save();C.globalAlpha=seated
+   drawSeatedHero(pivotX)
+   C.globalAlpha=1-seated
+   sprite('idle',0,3,pivotX,473,actorSize('idle',0),restFacing)
+   C.restore()
+ }else if(scene.age>=restTiming.sit){
+   const settle=easeRest(unit((scene.age-restTiming.sit)/(restTiming.settled-restTiming.sit)))
+   drawSeatedHero(pivotX,soft?0:Math.round(restSettleLift*(1-settle)))
+ }else if(scene.age>=restTiming.bend&&!soft){
+   drawBendingHero(pivotX,easeRest(unit((scene.age-restTiming.bend)/(restTiming.sit-restTiming.bend))))
+ }else{
+   const dir=scene.age<restTiming.turn?scene.fromFace:restFacing
+   sprite('idle',0,3,pivotX,473,actorSize('idle',0),dir)
+ }
+ if(!scene.kitten)return
+ const {x,y,dir,frame}=restingKittenPose(scene)
+ if(y>445)oval(x,474,31,6,'#1b112987')
+ drawPetFrame('kitten',x,y,dir,frame,petTypes.kitten.size)
+}
+function drawSeatedHero(x,lift=0){
+ C.save();C.imageSmoothingEnabled=false
+ const w=actorSize('idle',0)
+ C.translate(Math.round(x),0);C.scale(restFacing,1)
+ C.drawImage(img.endingSit,run.skin*restCell,0,restCell,restCell,
+   -w/2,Math.round(restSeat-restSeatPivot*w/restCell)-lift,w,w)
+ C.restore()
+}
+function drawBendingHero(x,progress){
+ const w=actorSize('idle',0),waist=158
+ const top=Math.round(473-w*.914),middle=top+Math.round(waist*w/restCell)
+ const dip=Math.round(restBendDip[run.skin]*progress)
+ const idle=actorImage('idle')
+ // Match each seated sprite's head height while keeping the standing soles planted.
+ C.save();C.translate(Math.round(x),0);C.scale(restFacing,1)
+ C.drawImage(idle,0,0,restCell,waist,-w/2,top+dip,w,middle-top)
+ C.drawImage(idle,0,waist,restCell,restCell-waist,-w/2,middle+dip,w,top+w-middle-dip)
+ C.restore()
+}
+function restingKittenPose(scene){
+ const {x,takeoff,approach,jumpAt,held,exit}=scene.kitten
+ if(exit){
+   const u=unit(scene.rising/.4)
+   const endX=held?p.x+24*restFacing:exit.endX
+   const y=exit.y+((held?405:474)-exit.y)*u-(exit.fromLap&&!soft?25*sin(PI*u):0)
+   return {x:exit.x+(endX-exit.x)*u,y,dir:restFacing,frame:u===1?0:6}
+ }
+ const dir=sign(restLapX-x)||restFacing
+ if(scene.age<jumpAt){
+   const elapsed=Math.max(0,scene.age-.16)
+   const u=approach?unit(elapsed/approach):1
+   const hopping=u>0&&u<1&&!soft
+   const bounce=hopping?sin(PI*(elapsed*4%1))*18:0
+   return {x:x+(takeoff-x)*u,y:474-bounce,dir,frame:hopping?4+Math.floor(elapsed*16)%4:0}
+ }
+ const u=unit((scene.age-jumpAt)/restPetLeap)
+ if(u===1)return {x:restLapX,y:restSeat+1,dir:-restFacing,frame:scene.age-jumpAt<.8?2:3}
+ const y=474+(restSeat+1-474)*u-(soft?0:36*sin(PI*u))
+ return {x:takeoff+(restLapX-takeoff)*u,y,dir,frame:4+Math.min(3,Math.floor(u*4))}
+}
+$('#endingContinue').onclick=continueEnding
+$('canvas').addEventListener('click',()=>{
+ if(restScene&&!restScene.first)startRising()
+})
 const scenicProps={
  garden:[
    {id:'koi',x:684,y:424,action:'餵錦鯉',message:'錦鯉游來了',tone:440},
@@ -7423,14 +7765,20 @@ function drawVanity(){
  gleam(mirrorX-25,333,0);gleam(mirrorX+19,382,1);gleam(mirrorX,267,2)
 }
 function crystalArt(){
+ C.save()
+ if(restScene?.first&&restScene.rising!==null){
+   C.globalAlpha=unit(restScene.rising/.52)
+   halo(crystalX,336,106,'#c8aaff')
+ }
  C.drawImage(img.crystal,crystalX-120,243,240,240)
  gleam(crystalX-18,305,1);gleam(crystalX+24,331,0);gleam(crystalX+7,273,2)
+ C.restore()
 }
 
 // AudioBufferSourceNode handles sample-accurate looping even during frame stalls.
 // Decode one compressed cue at a time and release outgoing buffers after their fade.
 const score=(()=>{
- const names={title:'璃花・月下狐歌',garden:'櫻月庭・花影',travel:'山路・百鬼夜行',wind:'風羽・竹間一閃',forge:'赤翼・燼火戰陣',moon:'朧月・九尾之舞',secret:'隱境・幽明之間',soul:'靈魂水晶・覺醒'}
+ const names={title:'璃花・月下狐歌',garden:'櫻月庭・花影',travel:'山路・百鬼夜行',wind:'風羽・竹間一閃',forge:'赤翼・燼火戰陣',moon:'朧月・九尾之舞',secret:'隱境・幽明之間',soul:'靈魂水晶・覺醒',dawn:'璃花・月下狐歌（破曉）'}
  const key='rihua.soundtrack.v1'
  let volume=60,silent=false,master,current,loading=false,target='',failed='',preview='',title='title',awakening=false
  try{
@@ -7442,6 +7790,8 @@ const score=(()=>{
    if(menu.open&&menu.dataset.page==='music'&&preview)return preview
    if(awakening)return 'soul'
    if(mode==='intro')return title
+   if(cheer?.firstClear||roam&&run.room==='peak'&&endingPending())return ''
+   if(roam&&run.room==='garden'&&(endingPending()||restScene?.first))return 'dawn'
    if(!roam)return ['wind','forge','moon','secret'][level]
    if(['mirror','ash'].includes(run.room))return 'secret'
    return run.room==='garden'||run.room==='bath'?'garden':'travel'
@@ -7471,14 +7821,14 @@ const score=(()=>{
    mute.textContent=silent?'音樂已靜音':'音樂開啟'
    mute.setAttribute('aria-pressed',String(silent))
    $('#bgmVolume').textContent=volume+'%'
-   $('#playing').textContent=(failed===target?'無法播放　':preview?'試聽　':'場景　')+names[scene()]
+   $('#playing').textContent=(failed===target&&target?'無法播放　':preview?'試聽　':'場景　')+(names[scene()]??'靜默')
    for(const el of menu.querySelectorAll('[data-song]'))el.classList.toggle('selected',el.dataset.song===scene())
  }
  async function load(){
    loading=true
    const id=target
    try{
-     const cue=await boot.cue(id)
+     const cue=await boot.cue(id==='dawn'?'title':id)
      if(id!==target)return
      let source
      if(cue.url){
@@ -7494,17 +7844,18 @@ const score=(()=>{
      node.buffer=buffer;node.loop=true
      // A wrapped guard at either end keeps MP3 encoder padding outside the loop.
      node.loopStart=cue.pad+cue.start;node.loopEnd=node.loopStart+cue.length
-     node.connect(channel).connect(master)
-     channel.gain.setValueAtTime(0,now);channel.gain.linearRampToValueAtTime(1,now+fade)
-     node.onended=()=>{node.disconnect();channel.disconnect()}
+     let filter
+     if(id==='dawn'){
+       filter=ac.createBiquadFilter()
+       filter.type='lowpass';filter.frequency.value=3100;filter.Q.value=.25
+       node.playbackRate.value=.86
+       node.connect(filter).connect(channel)
+     }else node.connect(channel)
+     channel.connect(master)
+     channel.gain.setValueAtTime(0,now);channel.gain.linearRampToValueAtTime(id==='dawn'?.65:1,now+fade)
+     node.onended=()=>{node.disconnect();filter?.disconnect();channel.disconnect()}
      node.start(now,cue.pad)
-     if(current){
-       const g=current.channel.gain
-       if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now)
-       else{const v=g.value;g.cancelScheduledValues(now);g.setValueAtTime(v,now)}
-       g.linearRampToValueAtTime(0,now+fade)
-       current.node.stop(now+fade+.01)
-     }
+     fadeCurrent(now,fade)
      current={id,node,channel}
    }catch(e){failed=id;console.warn('配樂無法播放',id,e)}
    finally{loading=false;if(id!==target)sync();refresh()}
@@ -7517,7 +7868,17 @@ const score=(()=>{
  function sync(){
    const id=scene()
    if(id!==target){target=id;failed=''}
+   if(!id){if(current)fadeCurrent(ac.currentTime,.28);return}
    if(master&&!loading&&current?.id!==id&&failed!==id&&!silent&&volume>0)load()
+ }
+ function fadeCurrent(now,fade){
+   if(!current)return
+   const g=current.channel.gain
+   if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(now)
+   else{const v=g.value;g.cancelScheduledValues(now);g.setValueAtTime(v,now)}
+   g.linearRampToValueAtTime(0,now+fade)
+   current.node.stop(now+fade+.01)
+   current=null
  }
  function panel(body,button){
    const now=document.createElement('p');now.id='playing';body.append(now)
