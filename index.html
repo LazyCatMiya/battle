@@ -4047,6 +4047,8 @@ function drawBossSkillFrame(form,move,frame,x,y,dir,phase){
  drawBossSkill(form,pose,bossSkillReleased(frame),x,y,dir)
 }
 function drawBossSkill(form,move,released,x,y,dir){
+ // Ember holds the same braced pose at the end of the interrupt and through a stun.
+ if(form===1&&move==='stun')return drawPackedBossCel('reaction-ember',bossAuxArt['reaction-ember'][7],x,y,dir)
  const cel=move==='stun'?bossMotionArt[form].stun:bossSkillPairs[form][move]*2+Number(released)
  drawBossSkillCel(form,cel,x,y,dir)
 }
