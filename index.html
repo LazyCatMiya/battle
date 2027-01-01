@@ -5985,8 +5985,7 @@ function door(){
  }
  if(abs(p.x-480)>112||p.h>45&&!p.jumping)return null
  if(run.room==='garden')return ['palace',unlocked()?'進入朧月宮':'查看封印']
- if(run.room==='ash'&&isSoul())return null
- if(run.room==='ash')return ['ash',marked('ash')?'重溫祭火':'觸碰祭壇']
+ if(run.room==='ash')return !isSoul()&&!bridgeOpen()?['ash','觸碰祭壇']:null
  if(run.room==='mirror')return run.nessieDefeated||needsMirror()?null:['trial','挑戰尼斯湖雪怪']
  if(a.boss!=null&&canChallenge(a.boss))return ['fight','挑戰'+stages[a.boss].name]
  return null
@@ -6275,9 +6274,9 @@ function storyStep(dt){
  const first=unlockOutfit(1)
  goRoom('ash',p.x)
  if(first)award(1)
- else notifyWorld('祭火熄滅 · 緋紅衣角落入風中')
 }
 function showAsh(){
+ if(bridgeOpen())return
  const u=story
  if(u<1.6){
    box(0,0,960,540,'#1c071675')
@@ -6317,7 +6316,7 @@ function showAsh(){
  }else{
    C.save();C.globalAlpha=soft?1:Math.min(1,(u-1.6)*3)
    C.drawImage(img.ash,0,0)
-   if(!run.owned.includes(1))outfitBanner()
+   outfitBanner()
    label('燼花社',70,165,24,'#ffb274','left')
    label('殘燼緋衣',66,230,51,'#ffe3ce','left')
    label('咒火撕裂衣袂，灰燼落成了花。',69,284,22,'#ffedd8','left')
@@ -6506,7 +6505,7 @@ function worldHud(){
  const [action,actionLabel]=door()??[]
  const detail=bathing?.leaving?'回到浴池邊':bathing?(bathing.wash!==null?'搓洗中 · [jump] 離池':bathing.healed?'[down] 搓洗 · [jump] 離池':'泡湯中 · [down] 搓洗 · [jump] 離池'):
    action==='descend'?'[down] 返回風竹渡':
-   action==='scenic'?tapInteraction(actionLabel):run.room==='ash'&&isSoul()?'僅璃花可觸碰祭壇':
+   action==='scenic'?tapInteraction(actionLabel):run.room==='ash'&&isSoul()&&!bridgeOpen()?'僅璃花可觸碰祭壇':
    showingFrost()?'冰紋寶箱':action==='frost'?tapInteraction(actionLabel):
    run.room==='mirror'&&!marked('mirror')&&abs(p.x-frostChestX)<160?'冰紋寶箱上鎖中 · 擊敗雪怪後解鎖':
    run.room==='mirror'&&marked('mirror')&&!run.owned.includes(2)?'左側冰紋寶箱可領取霜月琉璃':
