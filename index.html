@@ -392,6 +392,7 @@ const boot=(()=>{
 <div id=unsaved hidden>瀏覽器無法儲存進度</div>
 <dialog id=combatHints aria-label="戰鬥提示"><form method=dialog>
 <label>敵人讀條<input type=checkbox name=bars></label>
+<label>地面攻擊範圍<input type=checkbox name=ground></label>
 <label>飛吻時機提示<input type=checkbox name=assist></label>
 <div>紅招蓄力時，在淡櫻色區段<span id=charmHintInput></span>。提示已計入飛吻距離，站定更好掌握。出招前最後 180 毫秒命中，就能觸發完美飛吻。</div>
 <button>完成</button></form></dialog>
@@ -427,7 +428,7 @@ new ResizeObserver(fitResolution).observe(ctx.canvas)
 window.addEventListener('resize',fitResolution)
 let mode='intro',p,b,t,shots,fx,held,cd,shake,muted=false,ac,clock=0
 const stages=[
- {id:'crane',name:'風鶴',art:'crane-stage',hp:760,w:252,feet:[608,603,538,550],color:'#73f4dc',moves:['wall','fire','cyclone','high','crosswind','dash','wall','high','cyclone','dash'],hint:'跳低刃、蹲高刃，瞬斬穿牆、紅帶鎖定後移開',rage:'風勢加速',damage:12},
+ {id:'crane',name:'風羽劍客',art:'crane-stage',hp:760,w:252,feet:[608,603,538,550],color:'#73f4dc',moves:['wall','fire','cyclone','high','crosswind','dash','wall','high','cyclone','dash'],hint:'跳低刃、蹲高刃，瞬斬穿牆、紅帶鎖定後移開',rage:'風勢加速',damage:12},
  {id:'ember',name:'赤翼魔將',art:'ember-stage',hp:1080,w:318,feet:[559,559,505,523],color:'#ffb453',moves:['blade','rush','quake','spin','cleave','rush','rain','spin'],hint:'橫移躲落劍，跳過突襲與裂地',rage:'熔岩爆發',damage:18},
  {id:'fox',name:'朧月妖狐',art:'boss',hp:1400,w:316,feet:[557,557,564,564],color:'#bb93ff',moves:['fire','moon','maiden','high','rain','dash','moon','maiden','high','rain'],hint:'尾獸玉蓄力時，用啾啾打斷，或等它靠近時跳過去',rage:'妖力覺醒',damage:16},
  {id:'nessie',name:'尼斯湖雪怪',hp:1260,color:'#69efef',moves:['roll','bite','flurry','winter'],hint:'跳過雪球，離開冰圈或用啾啾打斷蓄力',rage:'冰湖狂暴',damage:14}
@@ -443,7 +444,7 @@ const enhanced=()=>lab?.enhanced
 const reversal=lab||{events:[]}
 // Presentation choices are independent of campaign progress and combat rules.
 const hintKey='rihua.combatHints.v1',hintDialog=$('#combatHints')
-const defaultHints={bars:false,assist:false}
+const defaultHints={bars:false,ground:false,assist:false}
 const hints={...defaultHints}
 try{
  const stored=JSON.parse(localStorage.getItem(hintKey))
@@ -3086,6 +3087,18 @@ function maidenDashEnd(aim,side){
  const end=clamp(aim+side*102,98,862)
  return abs(end-aim)<70?aim-side*98:end
 }
+const maidenTiming={dashRelease:.47,kissStart:3.47,kissRelease:3.72,flamesStart:4.27,flamesRelease:4.92}
+function maidenWindup(age){
+ const {dashRelease,kissStart,kissRelease,flamesStart,flamesRelease}=maidenTiming
+ if(age<0)return null
+ if(age<3){
+   const start=Math.floor(age),end=start+dashRelease
+   return age<end?{move:'dash',start,end}:null
+ }
+ if(age>=kissStart&&age<kissRelease)return {move:'kiss',start:kissStart,end:kissRelease}
+ if(age>=flamesStart&&age<flamesRelease)return {move:'flames',start:flamesStart,end:flamesRelease}
+ return null
+}
 function maidenStep(age){
  if(age<3){
    const i=Math.floor(age),u=age-i
@@ -3094,7 +3107,7 @@ function maidenStep(age){
      b.to=maidenDashEnd(b.aim,b.side)
      b.touched=false;snd(370,.17,645)
    }
-   const v=clamp((u-.47)/.33,0,1)
+   const v=clamp((u-maidenTiming.dashRelease)/.33,0,1)
    const reach=clamp(v*1.45,0,1)
    b.x=b.from+(b.aim-b.from)*reach+(b.to-b.aim)*clamp((v-.69)/.31,0,1)
    if(v>0&&t>=p.inv&&!b.touched&&abs(p.x-b.x)<bossSweep.maiden.radius&&p.h<bossSweep.maiden.height){
@@ -3109,11 +3122,11 @@ function maidenStep(age){
  const back=clamp((age-3)/.47,0,1)
  b.x=b.from+(b.to-b.from)*back*(2-back)
  b.side=sign(p.x-b.x)||-1
- if(age>=3.72&&!b.kissed){
+ if(age>=maidenTiming.kissRelease&&!b.kissed){
    b.kissed=true;b.kissAt=t;snd(490,.24,905)
    shots.push({k:'bad',kiss:true,x:b.x+49*b.side,y:338,dir:b.side,age:0,delay:0})
  }
- if(age>=4.92&&!b.flames){
+ if(age>=maidenTiming.flamesRelease&&!b.flames){
    b.flames=true;b.flamesAt=t;snd(340,.25,730)
    for(let i=0;i<3;i++)shots.push({k:'bad',cyan:true,i,x:b.x,y:320,dir:b.side,age:0,delay:.32+i*.21})
  }
@@ -3132,12 +3145,13 @@ function spiritStep(s,dt){
  s.x+=dt*s.vx;s.y+=dt*s.vy
 }
 function maidenArt(age){
+ const {dashRelease,kissStart,kissRelease,flamesStart,flamesRelease}=maidenTiming
  let move='dash',frame=0,y=473,release=-Infinity
  if(age>=0&&age<3){
    const beat=Math.floor(age),u=age-beat
-   release=beat+.47
-   frame=attackCel(u,0,.47,.89)
-   if(u>=.47&&u<.8&&!soft){
+   release=beat+dashRelease
+   frame=attackCel(u,0,dashRelease,.89)
+   if(u>=dashRelease&&u<.8&&!soft){
      C.save()
      for(let i=3;i>0;i--){
        C.globalAlpha=.36/i
@@ -3145,15 +3159,15 @@ function maidenArt(age){
      }
      C.restore()
    }
- }else if(age>=3&&age<3.47){
-   move='retreat';frame=attackCel(age,3,3.14,3.47)
-   if(!soft)y-=44*sin(PI*(age-3)/.47)
- }else if(age>=3.47&&age<4.27){
-   move='kiss';release=b.kissAt==null?3.72:b.kissAt-b.go
-   frame=attackCel(age,3.47,release,4.27)
- }else if(age>=4.27){
-   move='flames';release=b.flamesAt==null?4.92:b.flamesAt-b.go
-   frame=attackCel(age,4.27,release,5.76)
+ }else if(age>=3&&age<kissStart){
+   move='retreat';frame=attackCel(age,3,3.14,kissStart)
+   if(!soft)y-=44*sin(PI*(age-3)/(kissStart-3))
+ }else if(age>=kissStart&&age<flamesStart){
+   move='kiss';release=b.kissAt==null?kissRelease:b.kissAt-b.go
+   frame=attackCel(age,kissStart,release,flamesStart)
+ }else if(age>=flamesStart){
+   move='flames';release=b.flamesAt==null?flamesRelease:b.flamesAt-b.go
+   frame=attackCel(age,flamesStart,release,5.76)
    if(shots.some(s=>s.cyan&&s.age>=s.delay&&s.age-s.delay<.12))frame=2
  }
  if(frame<0)drawBossSkill(4,'rest',false,b.x,y,-b.side)
@@ -3621,15 +3635,12 @@ function drawBossGroundForecast(){
    return
  }
  if(move==='maiden'){
-   const beat=Math.floor(age),{radius}=bossSweep.maiden
-   if(age<0){
-     const end=maidenDashEnd(p.x,sign(p.x-b.x)||-1)
-     area(Math.min(b.x,p.x,end)-radius,Math.max(b.x,p.x,end)+radius,.84)
-   }else if(beat<3&&beat===b.beat&&age-beat<.47){
+   const cue=maidenWindup(age),{radius}=bossSweep.maiden
+   if(cue?.move==='dash'&&cue.start===b.beat){
      area(Math.min(from,aim,to)-radius,Math.max(from,aim,to)+radius)
-   }else if(age>=3.47&&age<3.72){
+   }else if(cue?.move==='kiss'){
      sweep(b.x+49*side,edge,badContactRadius)
-   }else if(age>=4.27&&age<4.92){
+   }else if(cue?.move==='flames'){
      sweep(b.x,p.x,badContactRadius,.84)
    }
    return
@@ -3694,7 +3705,7 @@ function drawBossGroundForecast(){
  }
 }
 function drawBossGround(){
- if(roam||b.entering||loss||cheer||!b.hp)return
+ if(!hints.ground||roam||b.entering||loss||cheer||!b.hp)return
  drawBossGroundForecast()
  const strike=b.groundStrike
  if(strike&&t-strike.at<groundStrikeFade){
@@ -3707,7 +3718,7 @@ function drawBossGround(){
    let x=b.x,radius=0
    if(move==='dash'||move==='spin')radius=bossSweep[move].radius
    if(move==='rush'&&age<b.travel)radius=bossSweep.rush.radius
-   if(move==='maiden'&&age<3&&age%1>.47&&!b.touched)radius=bossSweep.maiden.radius
+   if(move==='maiden'&&age<3&&age%1>maidenTiming.dashRelease&&!b.touched)radius=bossSweep.maiden.radius
    if(move==='cyclone'&&!airCombo()){x=b.windX;radius=bossSweep.cyclone.radius}
    if(move==='roll'&&!b.fired){
      const ball=rollingBall()
@@ -4189,16 +4200,9 @@ function bossWindup(){
  let start=b.begin,end=b.go
  if(m==='lure')end+=b.travel
  if(m==='maiden'){
-   const age=t-b.go
-   if(age<3){
-     const beat=Math.max(0,Math.floor(age))
-     if(beat)start=b.go+beat
-     end=b.go+beat+.47
-   }else if(age<4.18){
-     start=b.go+3;end=b.go+3.72
-   }else{
-     start=b.go+4.18;end=b.go+4.92
-   }
+   const cue=maidenWindup(t-b.go)
+   if(!cue||b.stun>t)return
+   start=b.go+cue.start;end=b.go+cue.end
  }
  if(t<start||t>=end)return
  return {progress:(t-start)/(end-start),danger:unblockableMoves.has(m)}
@@ -4210,7 +4214,7 @@ function drawBossWindup(){
  let y=[258,196,191,207][level]
  if(m==='crosswind')y=182
  if(m==='rush')y=245
- if(m==='maiden'&&b.changed)y=277-(age>=3&&age<3.47?44*sin(PI*(age-3)/.47):0)
+ if(m==='maiden')y=277
  if(m==='bite')y-=lakePounceLift(age)
  if(m==='lure')y=154
  const x=clamp(Math.round(b.x),68,892),red=cue.danger
@@ -5840,12 +5844,12 @@ function guide(){
    if(!isSoul()&&!bridgeOpen()&&p.x>480)return '‹　燼花社祭壇'
    if(needsMirror())return '璃花「往左過赤燼橋，到櫻月庭照照鏡子吧。」'
    if(!run.owned.includes(3)&&run.prologue&&p.x>480)return '璃花「右邊是狐鈴參道，可以回去取紅衣。」'
-   if(!run.won.includes(0))return '璃花「往左過赤燼橋，再經櫻月庭去找風鶴。」'
+   if(!run.won.includes(0))return '璃花「往左過赤燼橋，再經櫻月庭去找風羽劍客。」'
  }
  if(run.prologue&&!run.won.includes(0)&&!door()){
    if(run.room==='forge')return needsMirror()?'‹　櫻月庭・換裝鏡':'‹　經櫻月庭前往風竹渡'
-   if(run.room==='garden')return needsMirror()?(p.x>mirrorX?'‹　換裝鏡':gardenMirrorHint):'‹　風竹渡・風鶴'
-   if(run.room==='wind'&&abs(p.x-cliff)>77)return needsMirror()?'王門封印中 · 先看看換裝鏡':'風鶴在中央鳥居等候'
+   if(run.room==='garden')return needsMirror()?(p.x>mirrorX?'‹　換裝鏡':gardenMirrorHint):'‹　風竹渡・風羽劍客'
+   if(run.room==='wind'&&abs(p.x-cliff)>77)return needsMirror()?'王門封印中 · 先看看換裝鏡':'風羽劍客在中央鳥居等候'
  }
  return ''
 }
@@ -6488,7 +6492,7 @@ function worldHud(){
    run.room==='mirror'&&!marked('mirror')&&abs(p.x-frostChestX)<160?'冰紋寶箱上鎖中 · 擊敗雪怪後解鎖':
    run.room==='mirror'&&marked('mirror')&&!run.owned.includes(2)?'左側冰紋寶箱可領取霜月琉璃':
    run.room==='mirror'&&run.nessieDefeated?'雪怪已擊敗 · 離開再回來即可挑戰':
-   run.prologue&&run.room==='forge'&&!run.won.includes(0)?'封印中 · 先挑戰風鶴':
+   run.prologue&&run.room==='forge'&&!run.won.includes(0)?'封印中 · 先挑戰風羽劍客':
    run.room==='wind'&&abs(p.x-cliff)<=77?'[up] 攀繩':
    action==='path'?'繼續前進即可換區':
    a.boss!=null&&!canChallenge(a.boss)?(complete()?'已擊敗 · 離開再回來即可挑戰':'已平定 · 擊敗朧月妖狐後王門重開'):
@@ -6751,7 +6755,7 @@ $('#use').onclick=localInteraction
 $('#journal').onclick=()=>press('m')
 $('#closer').onclick=()=>menu.close()
 for(const el of menu.querySelectorAll('[data-tab]'))el.onclick=()=>journal(el.dataset.tab)
-menu.onclose=()=>{if(menu.dataset.page==='skins'&&run.prologue&&!run.won.includes(0))notifyWorld('璃花「往左去風竹渡，挑戰風鶴吧！」');window.rihuaMusic.setCrystalActive(false);score.leave();keys.clear();last=performance.now()}
+menu.onclose=()=>{if(menu.dataset.page==='skins'&&run.prologue&&!run.won.includes(0))notifyWorld('璃花「往左去風竹渡，挑戰風羽劍客吧！」');window.rihuaMusic.setCrystalActive(false);score.leave();keys.clear();last=performance.now()}
 
 // Shared atlas layout. The physical character, facing and incoming hits are unchanged.
 const heroPoses={
