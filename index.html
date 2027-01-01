@@ -37,7 +37,7 @@ nav svg{display:none}
  .skills [data-key=jump]{grid-column:span 2;flex-direction:row;gap:7px;font-size:15px;--c:#ffc4dc}
  nav button.held,nav button:active{background:var(--tone);border-color:white;box-shadow:inset 0 0 12px var(--c),0 0 9px var(--tone);transform:translateY(2px)}
  nav i{background:#110929c9;color:var(--c);font-size:20px;pointer-events:none}
- footer{display:block;font-size:0}footer:after{content:"長按搖桿中心開選單　·　向上推搖桿可攀繩　·　點三次普攻使出幻玉";font-size:clamp(10px,2.7vw,14px)}
+ footer{display:block;font-size:clamp(10px,2.7vw,14px)}
 }
 @media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-height:530px),(orientation:landscape) and (max-width:860px){
  main{--unit:clamp(44px,min(5.9vw,13dvh),68px);--side:calc(3 * var(--unit) + 10px);display:grid;width:min(100%,1440px);grid-template-columns:var(--side) minmax(0,1fr) var(--side);column-gap:6px;align-items:center}
@@ -86,7 +86,6 @@ html,body,main{overscroll-behavior:none}section,nav,canvas{touch-action:none}#bo
 }
 [hidden]{display:none!important}
 #use{position:absolute;top:16%;left:50%;transform:translateX(-50%);white-space:nowrap;border-color:#ad7497;background:linear-gradient(#4a2b45,#27182e);color:#fff0f8;box-shadow:0 2px 9px #160b28;font-size:clamp(12px,1.6vw,18px)}
-#use:before{content:"F　";color:#ebb4cf}
 #unsaved{position:fixed;bottom:0;background:#342042;color:white;z-index:5}
 dialog{width:min(520px,95vw);max-height:92dvh;padding:18px;border:1px solid #c1829b;border-radius:18px;background:radial-gradient(ellipse at top,#452749,#171329 78%);color:#fff3f6;text-align:center;box-shadow:0 14px 60px #070414cc;overscroll-behavior:contain}
 dialog::backdrop{background:#08041bba}
@@ -169,20 +168,17 @@ aside.cover{right:56%;background:none;text-shadow:0 2px 5px #080421;align-conten
  .dressing .rack{width:154px}
  .painting{width:36dvh}
 }
-#use:before{content:"↑　";font-weight:900;color:#ebb4cf}
-#use.descend:before{content:"↓　"}
-#start[data-shortcut]:before,#restart[data-shortcut]:before{content:attr(data-shortcut) "　"}
-#pause:after{content:" P"}
+.control-glyph{display:inline-block;width:1.08em;height:1.08em;vertical-align:-.18em;fill:#ffe8d6}
+#bossEntry .guide,#bossEntry .pledge{font-size:13px}
+#bossEntry .pledge{color:#ffdda4;margin:-4px 0 14px}
+#bossEntry button:focus-visible{outline:2px solid #ffe0a4;outline-offset:3px;background:#733959}
 @media(pointer:coarse),(max-width:860px),(max-height:530px){
- #use:not(.descend):before{content:"✦ "}
- #start[data-shortcut]:before,#restart[data-shortcut]:before,#pause:after{content:none}
+ #bossEntry .guide,button .desktop-shortcut{display:none}
 }
 .directions.down-action [data-key=down]{pointer-events:auto}
 #book{position:fixed;inset:0;margin:auto;z-index:4;overflow:auto;box-shadow:0 0 0 120vmax #08041bba}
 #book .cursor{outline:2px solid #ffe0a4;outline-offset:2px;background:#733959;color:white}
 .guide{font-size:12px;color:#ffdda4;margin-top:12px}
-#book:is([data-page=map],[data-page=save]) .guide span{font-size:0}
-#book:is([data-page=map],[data-page=save]) .guide span:after{content:"← → 切頁　↑ ↓ 選擇";font-size:12px}
 body:has(#book[open]) :is(.directions,.skills){position:relative;z-index:5}
 body:has(#book[open]) section{pointer-events:none}
 @media (orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-height:530px),(orientation:landscape) and (max-width:860px){
@@ -222,8 +218,6 @@ aside:not(.cover) #listen{display:none}
 .songList{grid-template-columns:repeat(2,1fr)}
 .songList button,.mix button{padding:10px 3px;font-size:clamp(11px,2vw,14px)}
 .songList button.selected:before{content:'♫ ';color:#ffdd9c}
-#book[data-page=music] .guide span{font-size:0}
-#book[data-page=music] .guide span:after{content:"← → 切頁　↑ ↓ 選曲";font-size:12px}
 @media(max-height:530px){
  .mix,.songList{gap:4px}.mix{margin-bottom:5px}
  .songList button,.mix button{padding:5px 2px;font-size:11px}
@@ -292,7 +286,6 @@ aside:not(.cover) #listen{display:none}
 #combatHints input{width:22px;height:22px;accent-color:#eba8c5}
 #combatHints div{font-size:14px;line-height:1.6;color:#f9d9e1;margin:12px 0}
 #combatHints button{width:100%;border-color:#ffce9b;color:#ffe1b1;min-height:40px}
-#showHints.guide-kiss{outline:2px solid #d89dbd;background:#542d47;color:#fff0f8}
 #showHints{white-space:nowrap;color:#ffdfad}
 @media(max-width:540px){header strong{display:none}header{justify-content:flex-end}#showHints{font-size:12px;padding:5px}header button{white-space:nowrap}}
 @media(max-width:350px){header{gap:2px}header button,#showHints,#journal,#journal:after{font-size:10px;padding:3px}}
@@ -310,10 +303,10 @@ const img={},soundtrack={}
 const boot=(()=>{
  const panel=document.querySelector('#splash'),bar=panel.querySelector('progress')
  const [label,percent]=panel.querySelectorAll('span')
- const entryPacks=["entry", "entry-2", "entry-3"]
+ const entryPacks=["entry", "entry-2", "entry-3", "pet-motion"]
  const packs=[...entryPacks,...["world", "combat", "combat-2", "combat-3", "combat-4", "combat-5", "combat-6", "combat-7", "wardrobe", "souls", "souls-2"]]
  const registered=new Map(),requests=new Map()
- let decoded=0,expected=34,full,complete=false,failed=false
+ let decoded=0,expected=37,full,complete=false,failed=false
  function update(){
    const value=Math.min(99,Math.floor(99*decoded/expected))
    bar.value=value;percent.textContent=value+'%'
@@ -367,7 +360,7 @@ const boot=(()=>{
    // A fresh trail (including the red robe earned here) uses the entry pack.
    // Other checkpoints and the standalone combat lab need the full catalogue.
    const entryOnly=!lab&&run.room==='pass'&&[0,3].includes(run.skin)&&!isSoul()&&!run.springRequired
-   expected=entryOnly?34:136
+   expected=entryOnly?37:141
    try{
      if(entryOnly)await Promise.all(entryPacks.map(request))
      else await ready()
@@ -395,29 +388,30 @@ const boot=(()=>{
 <main inert>
 <header><strong>璃花　✦　朧月之戰</strong><button id=journal>地圖・存檔</button><button id=sound>音效 開</button><button id=pause>暫停</button><button id=showHints aria-haspopup=dialog>戰鬥提示</button></header>
 <section><canvas width=960 height=540></canvas><button hidden id=use></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside></section>
-<nav></nav><footer>↑ 互動　·　空白 跳躍／確認　·　M 地圖　·　V 音效　·　Q 普攻（三段連擊）　·　W 格擋　·　E 啾啾　·　R 瞬斬　·　↑ 攀繩　·　↓ 或 S 蹲下、下爬</footer></main>
+<nav></nav><footer></footer></main>
 <div id=unsaved hidden>瀏覽器無法儲存進度</div>
 <dialog id=combatHints aria-label="戰鬥提示"><form method=dialog>
 <label>敵人讀條<input type=checkbox name=bars></label>
 <label>飛吻時機提示<input type=checkbox name=assist></label>
-<div>紅招蓄力時，在淡櫻色區段<span id=charmHintInput>按 E</span>。提示已計入飛吻距離，站定更好掌握。出招前最後 180 毫秒命中，就能觸發完美飛吻。</div>
+<div>紅招蓄力時，在淡櫻色區段<span id=charmHintInput></span>。提示已計入飛吻距離，站定更好掌握。出招前最後 180 毫秒命中，就能觸發完美飛吻。</div>
 <button>完成</button></form></dialog>
 <dialog id=bossEntry aria-labelledby=bossEntryPrompt><form method=dialog>
-<p id=bossEntryPrompt>你確定要抱著貓咪去打架嗎？</p>
-<button value=cancel autofocus>先不打</button> <button value=enter>抱著貓咪開戰</button>
+<p id=bossEntryPrompt>有了貓咪就不許愛別人了，承諾嗎？</p>
+<div class=pledge></div>
+<button value=cancel autofocus>先等等</button> <button value=enter>承諾</button>
+<div class=guide></div>
 </form></dialog>
-<dialog id=book aria-label="旅程手冊"><div class=tabs><button data-tab=map>地圖</button><strong hidden id=vanityTitle>✦　櫻月庭・換裝鏡</strong><button data-tab=save>存檔</button><button data-tab=music>音樂</button><button data-tab=records>戰績</button><button id=closer aria-label="關閉">✕</button></div><div id=pages></div><div class=guide><span>方向鍵選擇</span>　跳躍確認　Q 返回　W 音效</div></dialog>
+<dialog id=book aria-label="旅程手冊"><div class=tabs><button data-tab=map>地圖</button><strong hidden id=vanityTitle>✦　櫻月庭・換裝鏡</strong><button data-tab=save>存檔</button><button data-tab=music>音樂</button><button data-tab=records>戰績</button><button id=closer aria-label="關閉">✕</button></div><div id=pages></div><div class=guide></div></dialog>
 <!-- Game asset packs -->
 <script>
 const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d'),keys=new Set,btn={},cdMax={q:1.2,w:4,e:6,r:9},clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),{sin,cos,abs,PI,sign,random}=Math,soft=matchMedia('(prefers-reduced-motion: reduce)').matches
 const bossEntryDialog=$('#bossEntry')
 // Match the layout that replaces the keyboard strip with a joystick and skill buttons.
 const touchControls=matchMedia('(pointer:coarse), (max-width:860px), (max-height:530px)')
-const controlHint=(keyboard,touch)=>touchControls.matches?touch:keyboard
-const tapInteraction=(action)=>controlHint('↑ '+action,'點「'+action+'」')
-const skipHint=()=>controlHint('跳躍略過','點「略過」')
+const tapInteraction=action=>'[up] '+action
+const skipHint=()=>'[jump] 略過'
 function updateCharmHintInput(){
- $('#charmHintInput').textContent=controlHint('按 E','點「啾啾」')
+ setControlHint($('#charmHintInput'),'[e] 施放啾啾')
 }
 // Keep a 960x540 world while sampling sprites directly at display resolution.
 // Whole 16:9 increments avoid stretching. Bound the backing store on 3x phones.
@@ -471,7 +465,7 @@ hintDialog.onchange=e=>{
 }
 hintDialog.onclick=e=>{if(e.target===hintDialog)hintDialog.close()}
 function charmPrompt(m){
- if(!canCounter(m)||battlePetTarget())return null
+ if(!canCounter(m)||battlePetControls())return null
  return kissCue(m==='winter'?b.aim:b.x,b.go,b.go-b.begin)
 }
 function kissCue(target,end,duration){
@@ -809,14 +803,11 @@ function screen(m,title,sub,action){
    updateCharmAssist()
  }
  $('#use').hidden=true
- centerStick();pointers.clear();mode=m;keys.clear();$('aside').hidden=m==='play'||m==='fall';$('aside').classList.toggle('lost',!!loss||!!cheer);$('#pause').textContent=m==='pause'?'繼續':'暫停'
+ centerStick();pointers.clear();mode=m;keys.clear();$('aside').hidden=m==='play'||m==='fall';$('aside').classList.toggle('lost',!!loss||!!cheer);setShortcut($('#pause'),'[p]',m==='pause'?'繼續':'暫停')
  score.sync()
  if(title){
-   $('h1').textContent=title;$('p').textContent=sub
-   const startButton=$('#start')
-   startButton.textContent=action
-   if(m==='pause')delete startButton.dataset.shortcut
-   else startButton.dataset.shortcut='↑ / 跳躍'
+   $('h1').textContent=title;setControlHint($('aside p'),sub)
+   setShortcut($('#start'),m==='pause'?'':'[up] [jump]',action)
  }
 }
 function start(){
@@ -839,8 +830,7 @@ function pause(){
  else if(mode==='pause')start()
 }
 function updateCharmAssist(){
- $('#restart').dataset.shortcut='E'
- $('#restart').textContent='飛吻時機輔助　'+(hints.assist?'開':'關')
+ setShortcut($('#restart'),'[e]','飛吻時機輔助　'+(hints.assist?'開':'關'))
 }
 $('#restart').onclick=()=>{
  if(enhanced()&&mode==='pause'){setHint('assist',!hints.assist);updateCharmAssist()}
@@ -848,9 +838,7 @@ $('#restart').onclick=()=>{
 }
 $('#start').onclick=start;$('#pause').onclick=pause;$('#sound').onclick=()=>{muted=!muted;if(muted)stopLabSounds();$('#sound').textContent='音效 '+(muted?'關':'開');if($('#bookSound'))$('#bookSound').textContent=$('#sound').textContent;snd(760)}
 const axis=()=>Number(keys.has('d'))-Number(keys.has('a'))
-const petJumpHint=()=>controlHint('按 E 施放啾啾放下小貓，再跳躍','點「啾啾」放下小貓，再跳躍')
 function jump(){
- if(holding()){notifyWorld(petJumpHint());return}
  if(p.down||airCombo()||p.charm>t)return
  if(p.action==='r'||(p.h>0&&!p.rope))return
  if(p.hurt)p.hurt.cancelled=true
@@ -882,7 +870,8 @@ function move(dt){
  if(!p.rope&&!glide&&!knockedBack)p.x=clamp(p.x+(p.charm>t?-.44*p.pull:axis())*dt*(p.frost>t?.62:1)*(p.duck?0:p.h?302:p.action?160:285),roam?(run.room==='bath'?70:47-margin):47,roam?(run.room==='bath'?900:eastBound()):913)
 }
 function press(k){
- if(hintDialog.open||bossEntryDialog.open)return
+ if(hintDialog.open)return
+ if(bossEntryDialog.open)return bossEntryInput(k)
  if(menu.open)return bookInput(k)
  if(lab&&k==='m')return toggleLab()
  if(k==='m')return journal()
@@ -900,9 +889,10 @@ function press(k){
  }
  if(showingSpring()&&(k===' '||k==='enter'))return finishSpring()
  if(showingFrost()&&(k===' '||k==='enter'))return finishFrost()
+ if(showingRedReward()&&(k===' '||k==='enter'))return finishRedReward()
  if(hugging()&&!roam&&(['a','d',' ','up','down'].includes(k)||k in cdMax))companion.hug=null
  if(crossing||story>=0||cheer||hugging()||petWaking())return
- if(k==='e'&&roam&&holding()){
+ if(k==='e'&&holding()){
    if(!p.action)putDownPet()
    return
  }
@@ -926,8 +916,61 @@ const icons={
  brokenHeart:'<path fill="#ff669b" d="M2 6h2V4h6v2h2l-4 6 4 1-3 5H7v-2H5v-2H3v-2H2zM16 4h4v2h2v7h-2v2h-2v2h-2v2h-2v2h-4l5-9-4-1z"/><path fill="#ffb2cf" d="M4 7h2V5h3v2H7v2H4zM17 5h2v2h2v4h-3V9h-3z"/>',
  r:'<path fill="#ffbd51" d="M1 8h10L8 3l15 9-15 9 3-5H1l7-4z"/><path d="M9 10h6l-1-2 6 4-7 4 2-3H9zM1 11h5v2H1z"/>',
  jump:'<path d="M2 11l10-9 10 9v5l-10-9-10 9zM5 18l7-6 7 6v4l-7-5-7 5z"/>',
- arrow:'<path d="M1 11L12 1l11 10v4l-7-5v12H8V10l-7 5z"/>'
+ arrow:'<path d="M1 11L12 1l11 10v4l-7-5v12H8V10l-7 5z"/>',
+ m:'<path fill-rule="evenodd" d="M1 5l7-3 8 3 7-3v17l-7 3-8-3-7 3zm2 2v12l4-2V5zm6-2v12l6 2V7zm8 2v12l4-2V5z"/>',
+ v:'<path d="M2 8h4l6-5v18l-6-5H2zm13 1h2v6h-2zm4-4h2v14h-2z"/>',
+ p:'<path d="M5 3h5v18H5zm9 0h5v18h-5z"/>'
 }
+// The canvas, dialogs and controls share the same 24-unit glyphs.
+const glyphAngles={a:-90,d:90,up:0,down:180}
+const glyphNames={a:'左方向鍵',d:'右方向鍵',up:'上方向鍵',down:'下方向鍵',
+ q:'Q',w:'W',e:'E',r:'R',jump:'跳躍（空白鍵）',m:'M',v:'V',p:'P'}
+const glyphToken=/\[(a|d|up|down|q|w|e|r|jump|m|v|p)\]/g
+function controlGlyph(k){
+ const angle=glyphAngles[k]
+ const art=angle==null?icons[k]:'<g transform="rotate('+angle+' 12 12)">'+icons.arrow+'</g>'
+ return '<svg class="control-glyph" role="img" aria-label="'+glyphNames[k]+'" viewBox="0 0 24 24">'+art+'</svg>'
+}
+function setControlHint(el,hint){
+ el.replaceChildren()
+ for(const [i,part] of hint.split(glyphToken).entries()){
+   if(i%2)el.insertAdjacentHTML('beforeend',controlGlyph(part))
+   else el.append(part)
+ }
+}
+function setShortcut(el,shortcut,text){
+ el.textContent=text
+ if(!shortcut)return
+ const prefix=document.createElement('span')
+ prefix.className='desktop-shortcut'
+ setControlHint(prefix,shortcut+'　')
+ el.prepend(prefix)
+}
+const glyphPaths={}
+for(const k in glyphNames){
+ const template=document.createElement('template')
+ template.innerHTML=controlGlyph(k)
+ glyphPaths[k]=Array.from(template.content.querySelectorAll('path,circle'),shape=>{
+   const path=new Path2D(shape.getAttribute('d')||'')
+   if(shape.localName==='circle'){
+     path.arc(Number(shape.getAttribute('cx')),Number(shape.getAttribute('cy')),Number(shape.getAttribute('r')),0,2*PI)
+   }
+   return {path,fill:shape.getAttribute('fill'),rule:shape.getAttribute('fill-rule')||'nonzero'}
+ })
+}
+function hintWidth(hint,size){
+ return hint.split(glyphToken).reduce((width,part,i)=>width+(i%2?size*1.12:C.measureText(part).width),0)
+}
+function updateFooter(){
+ const hint=lab?'[q] 普攻　[w] 格擋　[e] 啾啾　[r] 瞬斬　[m] 切版重開':
+   touchControls.matches?'長按搖桿中心開選單　·　[up] 互動／攀繩　·　[q] 三段連擊使出幻玉':
+   '[up] 互動／攀繩　[jump] 跳躍／確認　[m] 地圖　[v] 音效　[q] 普攻　[w] 格擋　[e] 啾啾　[r] 瞬斬　[down] 蹲下／下爬'
+ setControlHint($('footer'),hint)
+}
+setControlHint($('#bossEntry .guide'),'[a] [d] 選擇　[jump] 確認　[q] 返回')
+setControlHint($('#bossEntry .pledge'),'[e] 這場戰鬥只用來抱放貓咪')
+touchControls.addEventListener('change',updateFooter)
+
 const directions=document.createElement('div'),skills=document.createElement('div')
 directions.className='directions';skills.className='skills'
 $('nav').append(directions,skills)
@@ -1013,7 +1056,8 @@ function key(e){
  return physicalKeys[e.code]||({arrowleft:'a',arrowright:'d',arrowup:'up',arrowdown:'down',s:'down'})[k]||k
 }
 onkeydown=e=>{
- if($('main').inert||hintDialog.open||bossEntryDialog.open)return
+ if($('main').inert||hintDialog.open)return
+ if(bossEntryDialog.open&&e.key==='Escape')return
  if(e.metaKey||e.ctrlKey||e.altKey)return
  const k=key(e)
  if(!(k in btn)&&!['p','escape','enter','m','c','f','v'].includes(k))return
@@ -1947,7 +1991,6 @@ function release(){
  const shotX=targetPet?p.x+dir*Math.min(abs(sx-p.x),abs(run.pet.x-p.x)):sx
  shots.push({k,petOnly,born:p.at+releaseDelay(),jade:!isSoul()&&k==='q',origin:p.x,tip:p.x+dir*foxRules.range,
    trail:p.trail,x:shotX,y:sy,dir,age:0,delay:0,near:!petOnly&&(b.x-p.x)*dir>=-45&&(b.x-sx)*dir<0})
- if(k==='e'&&!roam&&!petOnly)putDownPet()
  if(k==='q'&&!isSoul()){
    burst(sx,sy,'#b4faff',10);snd(245,.115,45);snd(1340,.16,410)
  }else if(k==='q')snd(760,.2,1120)
@@ -1983,7 +2026,7 @@ function foxInput(k){
 }
 function foxCast(k,dir){
  if(k==='r'&&(!roam||inPass())&&!p.fire){
-   text(controlHint('R 需狐火 · 完美格擋取得','瞬斬需要狐火 · 完美格擋取得'),clamp(p.x,camera()+158,camera()+802),282-p.h,'#e9baff');return true
+   text('[r] 需狐火 · 完美格擋取得',clamp(p.x,camera()+158,camera()+802),282-p.h,'#e9baff');return true
  }
  if(p.hurt)p.hurt.cancelled=true
  if(k==='e'||k==='r'){
@@ -2574,6 +2617,8 @@ function charmBoss(){
  }
  b.lured=true;text('啾啾',b.x,221,colors.e)
 }
+const lureImpact={radius:124,height:124}
+const lureLanding=()=>clamp(b.aim-b.side*69,70,890)
 // Queue the charge after the current move. The landing point locks at takeoff.
 function lureStep(){
  if(b.lured&&!b.move){
@@ -2590,11 +2635,12 @@ function lureStep(){
    b.rushCue=true;labSound('lureRush')
  }
  if(age<0){b.aim=p.x;b.side=sign(p.x-b.x)||1;return true}
- const target=clamp(b.aim-b.side*69,70,890)
+ const target=lureLanding()
  b.x=b.from+(target-b.from)*unit(age/b.travel)
  if(!b.fired&&age>=b.travel){
    burst(b.x+b.side*68,380,colors.e,15)
-   if(abs(p.x-b.x)<=124&&p.h<124)contact()
+   markBossGround(target-lureImpact.radius,target+lureImpact.radius)
+   if(abs(p.x-target)<=lureImpact.radius&&p.h<lureImpact.height)contact()
    b.fired=true
  }
  if(age>b.travel+.44){b.move='';b.next=t+.64;if(lab)lab.recovery=b.next}
@@ -2770,23 +2816,25 @@ function foxHud(){
    oval(x,94,6,6,p.fire>i?'#e79bff':'#5b476f')
    if(p.fire>i)label('✦',x,99,14,'#fff3ce')
  }
- label(p.fire===3?'滿火 · 奪魄':p.fire?'狐火 '+p.fire+'/3':controlHint('R 需狐火','瞬斬需狐火'),104,100,17,'#f4c9ff','left')
+ label(p.fire===3?'滿火 · 奪魄':p.fire?'狐火 '+p.fire+'/3':'[r] 需狐火',104,100,17,'#f4c9ff','left')
  if(v>1){
-   label(v===3?controlHint('Q 甩玉','點普攻甩玉'):controlHint('Q 下砸','點普攻下砸'),27,132,18,color,'left')
+   label(v===3?'[q] 甩玉':'[q] 下砸',27,132,18,color,'left')
    box(27,140,106*unit((p.chainEnd-t)/foxRules.chain),3,color)
  }
 }
 
 function cast(k,aim=axis()){
  if(b.entering||p.down||p.charm>t||airCombo()||cheer||!(k in cdMax)||t<(cd[k]||0)||p.until>t||mode!=='play')return
+ const petOnly=k==='e'&&battlePetControls()
+ if(petOnly&&!battlePetTarget())return
  let dir=sign(b.x-p.x)||1
- p.kissPet=k==='e'&&(battlePetTarget()||roam&&petNear())
+ p.kissPet=k==='e'&&(petOnly||roam&&petNear())
  if(p.kissPet)dir=sign(run.pet.x-p.x)||face
  if(!isSoul()&&k==='q'&&nextPalm()===3)dir=aim||dir
  if(!isSoul()&&foxCast(k,dir))return
  const flight=!isSoul()&&k==='r'
  if(flight&&roam)dir=face=axis()||face
- cd[k]=t+(flight?1:k==='e'&&(inPass()||roam&&p.kissPet)?1.1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
+ cd[k]=t+(flight?1:k==='e'&&(inPass()||p.kissPet)?1.1:cdMax[k]);p.dir=dir;p.at=t;p.action=k
  if(soulCast(k))return
  p.trail=[];p.released=false;if(k==='q')snd(530,.25,740);p.until=t+(gestures[k]?.times.at(-1)??(k==='w'?turn+.105:.32))
  if(k==='r'){
@@ -2807,11 +2855,19 @@ function cast(k,aim=axis()){
  snd(330,turn,880)
  for(let i=0;i<3;i++)shots.push({k,x:p.x,y:365-p.h,dir,age:0,delay:turn+i*.095,i,depth:0,path:[]})
 }
-const wallDuration=2.6, impactRadius=106
+const wallDuration=2.6,windWallHalfWidth=11,impactRadius=106
+const bossSweep={
+ dash:{radius:67,height:110},
+ spin:{radius:177,height:137},
+ cyclone:{radius:54,height:118},
+ rush:{radius:62,height:94,slashBack:42,slashAhead:178,slashHeight:115},
+ maiden:{radius:89,height:116}
+}
+const bossStrike={quakeHeight:72,cleaveRadius:93,rainRadius:78}
 function windBlocks(s,from){
  if(!b.wall||t>=b.wall.end||!['q','w','e'].includes(s.k))return false
  const x=b.wall.x
- if(Math.min(from,s.x)>x+11||Math.max(from,s.x)<x-11)return false
+ if(Math.min(from,s.x)>x+windWallHalfWidth||Math.max(from,s.x)<x-windWallHalfWidth)return false
  s.dead=true
  burst(x,s.y,'#a7fff4',12)
  if(t>=b.wall.echo){
@@ -2826,11 +2882,7 @@ function drawWall(x,pending,fixed=false){
  const h=pending||fixed?380:390*Math.min(1,.12+age*8,(b.wall.end-t)*6)
  const a=soft?0:t
  const z=pending?unit((t-b.begin)/(b.go-b.begin)):1
- bossRing(x,470,18+35*z,10,'#b3fff2',pending?.8:.58)
- if(pending){
-   box(x-2,96,4,371,'#a1fff88c')
-   for(const d of [-1,1])box(x+d*11-1,408,2,61,'#cbffef')
- }
+ if(!pending)bossRing(x,470,53,10,'#b3fff2',.58)
  C.translate(x,476)
  C.globalAlpha=pending?.35+.24*z:1
  C.shadowColor='#47ffe2';C.shadowBlur=soft?0:12
@@ -2854,17 +2906,6 @@ function drawBlade(){
  C.save()
  C.beginPath();C.rect(0,79,960,430);C.clip()
  C.globalAlpha=clamp((.68-age)/.28,0,1)
- if(age<0){
-   box(x-impactRadius,79,impactRadius*2,397,'#ff562628')
-   box(x-2,82,4,386,'#fff1a978')
-   oval(x,469,impactRadius,15,'#ff471baf')
-   oval(x,469,impactRadius*clamp(-age/(b.go-b.begin),0,1),10,'#ffcf67')
-   for(let i of [-1,1])box(x+i*impactRadius-2,82,4,396,'#ff996589')
-   label('▼',x,440,30,'#fff1be')
- }else{
-   oval(x,470,impactRadius,18,'#ffa732bd')
-   oval(x,470,impactRadius*.76,9,'#fff5ab')
- }
  if(u>0){
    C.shadowBlur=soft?0:20;C.shadowColor='#ff791c'
    for(let j=-2;j<=2;j++)box(x+j*13,80,5,Math.max(0,tip-103),'#ffda6a55')
@@ -2874,7 +2915,7 @@ function drawBlade(){
 }
 
 // The low projectile can pass beneath a well-timed jump.
-const moon={radius:75,y:394,damage:32}
+const moon={radius:75,playerReach:22,y:394,damage:32}
 function moonCentre(at=t){
  const u=clamp((at-b.begin)/(b.go-b.begin),0,1)
  const drop=clamp((u-.76)/.24,0,1)
@@ -2887,7 +2928,7 @@ function fireMoon(){
 }
 function moonStep(s,dt){
  s.x+=dt*s.speed*s.dir
- const dx=Math.max(0,abs(s.x-p.x)-22),dy=Math.max(0,s.y-(473-p.h))
+ const dx=Math.max(0,abs(s.x-p.x)-moon.playerReach),dy=Math.max(0,s.y-(473-p.h))
  const contact=dx*dx+dy*dy<=moon.radius**2
  const edge=s.dir>0?s.x>=958:s.x<=2
  if(lab&&contact)labEvade(s)
@@ -2937,18 +2978,16 @@ function drawMoon(x,y,r,charging,dir,reverse=false){
  C.restore()
 }
 function moonWarning(){
- const {u}=moonCentre(),width=b.side<0?-b.x:960-b.x
+ const {u}=moonCentre()
  box(0,78,960,462,'rgba(22,0,53,'+(.34*u)+')')
- box(b.x,moon.y-moon.radius,width,2*moon.radius,'#cf4aff20')
- for(let y of [moon.y-moon.radius,moon.y+moon.radius])box(b.x,y,width,3,'#f797faac')
- for(let x=b.x+b.side*100;x>0&&x<960;x+=b.side*62)label(b.side>0?'»':'«',x,454,31,'#f5a9ff')
 }
 function airCombo(){return b.move==='cyclone'&&b.lift!=null}
 function cycloneStep(age){
  if(!airCombo()){
    b.windX=b.from+b.side*age*b.speed
-   if(abs(p.x-b.windX)>54||p.h>=118||t<p.inv)return
+   if(abs(p.x-b.windX)>bossSweep.cyclone.radius||p.h>=bossSweep.cyclone.height||t<p.inv)return
    if(foxBlock(6)){b.move='';b.next=t+.76;return}
+   markBossGround(b.windX-bossSweep.cyclone.radius,b.windX+bossSweep.cyclone.radius)
    b.lift=t;b.startH=p.h;b.cut=0
    b.side=p.x>480?1:-1
    b.to=p.x-b.side*114
@@ -2975,10 +3014,6 @@ function cycloneStep(age){
 function drawCyclone(){
  const age=t-b.go,a=airCombo()?t-b.lift:0
  const x=airCombo()?p.x:age<0?b.from+b.side*63:b.windX
- if(age<0){
-   const left=b.side>0?b.x:0,right=b.side>0?960:b.x
-   bossLane(left,right,355,474,unit((t-b.begin)/(b.go-b.begin)),'#229e90','#8cffed',b.side,438)
- }
  if(airCombo()){
    box(0,79,960,461,'#05183159')
    label('凌霄三斬',p.x<480?675:285,162,36,'#bdfff5')
@@ -3021,7 +3056,7 @@ function spinStep(age){
  b.x=b.from+(b.to-b.from)*u
  const turn=Math.floor(age/.44)
  if(turn!==b.turn){b.turn=turn;snd(230,.2,55)}
- if(abs(p.x-b.x)<177&&p.h<137)contact(11,turn)
+ if(abs(p.x-b.x)<bossSweep.spin.radius&&p.h<bossSweep.spin.height)contact(11,turn)
 }
 function spinArt(age){
  const turn=age%.44,angle=turn/.44*2*PI
@@ -3045,19 +3080,23 @@ function transformFox(){
  b.shiftArt=t
  burst(b.x,356,'#cc89ff',38);burst(b.x,419,'#6ffaff',25);snd(355,.32,910)
 }
+function maidenDashEnd(aim,side){
+ const end=clamp(aim+side*102,98,862)
+ return abs(end-aim)<70?aim-side*98:end
+}
 function maidenStep(age){
  if(age<3){
    const i=Math.floor(age),u=age-i
    if(i!==b.beat){
      b.beat=i;b.from=b.x;b.aim=p.x;b.side=sign(p.x-b.x)||-1
-     b.to=clamp(b.aim+b.side*102,98,862)
-     if(abs(b.to-b.aim)<70)b.to=b.aim-b.side*98
+     b.to=maidenDashEnd(b.aim,b.side)
      b.touched=false;snd(370,.17,645)
    }
    const v=clamp((u-.47)/.33,0,1)
    const reach=clamp(v*1.45,0,1)
    b.x=b.from+(b.aim-b.from)*reach+(b.to-b.aim)*clamp((v-.69)/.31,0,1)
-   if(v>0&&t>=p.inv&&!b.touched&&abs(p.x-b.x)<89&&p.h<116){
+   if(v>0&&t>=p.inv&&!b.touched&&abs(p.x-b.x)<bossSweep.maiden.radius&&p.h<bossSweep.maiden.height){
+     markBossGround(b.x-bossSweep.maiden.radius,b.x+bossSweep.maiden.radius)
      b.touched=true;harm(8);burst(p.x,395,'#ff8bd1')
    }
    return
@@ -3096,11 +3135,7 @@ function maidenArt(age){
    const beat=Math.floor(age),u=age-beat
    release=beat+.47
    frame=attackCel(u,0,.47,.89)
-   if(u<.47){
-     box(b.aim-69,465,138,7,'#fa7bbc')
-     box(b.aim-69,465,138*u/.47,4,'#fff6e4')
-     label('♡',b.aim,443,36,'#ff9cda')
-   }else if(u<.8&&!soft){
+   if(u>=.47&&u<.8&&!soft){
      C.save()
      for(let i=3;i>0;i--){
        C.globalAlpha=.36/i
@@ -3130,39 +3165,34 @@ function advanceRush(age){
  const u=Math.min(1,age/b.travel)
  b.x=b.from+(b.to-b.from)*u*(2-u)
  if(u<1){
-   if(abs(p.x-b.x)<62&&p.h<94)contact()
+   if(abs(p.x-b.x)<bossSweep.rush.radius&&p.h<bossSweep.rush.height)contact()
  }else if(!b.slashed){
    b.slashed=true
+   const back=b.x-b.side*bossSweep.rush.slashBack
+   const end=b.x+b.side*bossSweep.rush.slashAhead
+   markBossGround(Math.min(back,end),Math.max(back,end))
    const ahead=(p.x-b.x)*b.side
-   if(ahead>=-42&&ahead<=178&&p.h<115)contact(22,1)
+   if(ahead>=-bossSweep.rush.slashBack&&ahead<=bossSweep.rush.slashAhead&&p.h<bossSweep.rush.slashHeight)contact(22,1)
    burst(b.x+b.side*136,407,'#ffc447',24)
    shake=Math.max(shake,5);snd(330,.18,62)
  }
 }
-function rushPath(z){
+function rushPath(){
  const d=b.side,age=t-b.go
+ if(age<0||age>=b.travel+.16)return
  C.save();C.translate(b.from,0);C.scale(d,1)
- const stop=(b.to-b.from)*d,end=stop+178
- if(age<0){
-   box(-62,379,stop+124,94,'#ff421f36')
-   box(stop-42,358,220,115,'#ff281f42')
-   box(-62,468,end+62,6,'#ff5132')
-   box(-62,468,(end+62)*z,4,'#fff6aa')
-   for(let x=14;x<end-20;x+=55)label('»',x,453,36,'#ffe490')
-   box(end-4,358,4,115,'#ff8f48')
- }else if(age<b.travel+.16){
-   C.globalAlpha=clamp(1-(age-b.travel)/.16,0,1)
-   const x=(b.x-b.from)*d
-   for(let i=0;i<14;i++){
-     const w=Math.min(x,80+(i*37)%172)
-     box(x-w,465-i*8,w,3+i%4,i%3?'#ff50129e':'#ffe988d0')
-   }
-   if(age>=b.travel){
-     for(let i=-10;i<=10;i++){
-       const edge=178-Math.round(i*i*.73)
-       box(stop+edge-36,405+i*5,36,6,'#ff6508')
-       box(stop+edge-12,405+i*5,12,6,'#ffffad')
-     }
+ const stop=(b.to-b.from)*d
+ C.globalAlpha=clamp(1-(age-b.travel)/.16,0,1)
+ const x=(b.x-b.from)*d
+ for(let i=0;i<14;i++){
+   const w=Math.min(x,80+(i*37)%172)
+   box(x-w,465-i*8,w,3+i%4,i%3?'#ff50129e':'#ffe988d0')
+ }
+ if(age>=b.travel){
+   for(let i=-10;i<=10;i++){
+     const edge=bossSweep.rush.slashAhead-Math.round(i*i*.73)
+     box(stop+edge-36,405+i*5,36,6,'#ff6508')
+     box(stop+edge-12,405+i*5,12,6,'#ffffad')
    }
  }
  C.restore()
@@ -3261,6 +3291,7 @@ function simulate(dt){
  b.fired=true;if(b.move==='moon')fireMoon()
  else if(b.move==='crosswind'){
    labSound('windStrike')
+   markBossGround(b.aim-crosswind.radius,b.aim+crosswind.radius)
    if(abs(p.x-b.aim)<=crosswind.radius)harm(crosswind.damage,false)
  }else snd(195,.24,52)
  if(b.move==='wall'){
@@ -3268,19 +3299,27 @@ function simulate(dt){
    burst(b.wallX,445,'#8dffdf',22);snd(230,.37,790)
  }
  if(b.move==='blade'){
+   markBossGround(b.aim-impactRadius,b.aim+impactRadius)
    if(abs(p.x-b.aim)<=impactRadius)knockdown(stage.damage)
    shake=14;snd(95,.47,28)
    for(let i of [-1,0,1])burst(b.aim+i*43,455,i?'#ff763a':'#fff099',23)
  }
  if(b.move==='quake'||b.move==='cleave'){
    shake=11;snd(110,.34,35)
-   for(let x of zones())burst(x,459,'#ffb24b',29)
-   if(b.move==='quake'?p.h<72:zones().some(x=>abs(p.x-x)<93))harm(stage.damage,false)
+   const targets=zones()
+   for(const x of targets)burst(x,459,'#ffb24b',29)
+   if(b.move==='quake')markBossGround(0,960)
+   else for(const x of targets)markBossGround(x-bossStrike.cleaveRadius,x+bossStrike.cleaveRadius)
+   if(b.move==='quake'?p.h<bossStrike.quakeHeight:targets.some(x=>abs(p.x-x)<bossStrike.cleaveRadius))harm(stage.damage,false)
  }
  if(b.move==='fire'||b.move==='high')for(let i=0;i<(level?b.phase:1);i++)shots.push({k:'bad',dir:b.side,x:b.x,y:b.move==='high'?329:445,delay:i*.19,age:0})
- if(b.move==='rain')for(let x of zones()){burst(x,460,'#ff9268',24);if(abs(p.x-x)<78)harm(stage.damage,false)}
+ if(b.move==='rain')for(const x of zones()){
+   markBossGround(x-bossStrike.rainRadius,x+bossStrike.rainRadius)
+   burst(x,460,'#ff9268',24)
+   if(abs(p.x-x)<bossStrike.rainRadius)harm(stage.damage,false)
  }
- if(b.move==='dash'){b.x=b.from+(b.to-b.from)*Math.min(1,age/.51);if(abs(p.x-b.x)<67&&p.h<110)contact()}
+ }
+ if(b.move==='dash'){b.x=b.from+(b.to-b.from)*Math.min(1,age/.51);if(abs(p.x-b.x)<bossSweep.dash.radius&&p.h<bossSweep.dash.height)contact()}
  if(b.move==='spin')spinStep(age)
  if(b.move==='maiden')maidenStep(age)
  if(b.move==='rush')advanceRush(age)
@@ -3338,7 +3377,7 @@ function simulate(dt){
    s.glints=(s.glints??0)+1
    s.glintAt=s.age+(s.glints%2?.191:.164)
  }
- if(k==='bad'){if(abs(s.x-p.x)<39&&s.y+17>473-p.h-(p.duck?100:149)&&s.y-20<473-p.h){
+ if(k==='bad'){if(abs(s.x-p.x)<badContactRadius&&s.y+17>473-p.h-(p.duck?100:149)&&s.y-20<473-p.h){
    if(lab)labEvade(s)
    const landed=harm(s.kiss?6:s.cyan?10:stage.damage,true,-s.dir||sign(b.x-p.x)||1)
    if(s.kiss&&landed){
@@ -3449,8 +3488,7 @@ function animateLoss(dt){
    if(requiresSpringRevival()){
      screen('end',title,'到靈泉泡澡，恢復體力後再挑戰。','前往靈泉')
    }else{
-     $('#restart').dataset.shortcut='↓'
-     $('#restart').textContent=isSoul()?'返回探索':'靈泉復活（滿血）'
+     setShortcut($('#restart'),'[down]',isSoul()?'返回探索':'靈泉復活（滿血）')
      screen('end',title,stage.hint+(isSoul()?'':'。原地復活時，對手也會恢復滿血。'),(isSoul()?'重試':'原地復活')+'（'+entryHp+' HP）')
    }
  }
@@ -3508,31 +3546,178 @@ function healthMeter(x,y,w,h,hp,max,color,internalDamage=0,flash=0){
 function box(x,y,w,h,c){C.fillStyle=c;C.fillRect(x,y,w,h)}
 function oval(x,y,r,h,c){C.fillStyle=c;C.beginPath();C.ellipse(x,y,r,h,0,0,PI*2);C.fill()}
 function label(s,x,y,size,c='white',align='center'){
- C.font='bold '+size+'px system-ui';C.textAlign=align;C.lineWidth=5;C.strokeStyle='#1b0e2d';C.strokeText(s,x,y);C.fillStyle=c;C.fillText(s,x,y)
-}
-// Arena markers are drawn from the same bounds and release clock as hit detection.
-function bossLane(left,right,top,bottom,z,fill,edge,dir=0,y=bottom-13){
- const l=Math.max(0,left),r=Math.min(960,right)
- if(r<=l)return
- C.save()
- const shade=C.createLinearGradient(0,top,0,bottom)
- shade.addColorStop(0,fill+'12');shade.addColorStop(1,fill+'4a')
- box(l,top,r-l,bottom-top,shade)
- box(l,top,r-l,1,edge+'8c');box(l,bottom-4,r-l,4,edge)
- for(const x of [left,right]){
-   box(x-1,top,2,bottom-top,edge+'aa')
-   box(x-5,top,10,2,edge);box(x-5,bottom-5,10,5,edge)
+ C.font='bold '+size+'px system-ui';C.textAlign=align;C.lineWidth=5;C.strokeStyle='#1b0e2d'
+ if(typeof s!=='string'||!s.includes('[')){
+   C.strokeText(s,x,y);C.fillStyle=c;C.fillText(s,x,y)
+   return
  }
- box(l,bottom-4,(r-l)*z,2,'#fff7d4')
- if(dir){
-   const drift=soft?0:(z*37)%37
-   C.strokeStyle=edge;C.lineWidth=2
-   C.beginPath();C.rect(l,top,r-l,bottom-top);C.clip()
-   for(let x=l+8+dir*drift;x<r+27;x+=37){
-     C.beginPath();C.moveTo(x-dir*6,y-5);C.lineTo(x,y);C.lineTo(x-dir*6,y+5);C.stroke()
+ const width=hintWidth(s,size)
+ let left=x-(align==='right'?width:align==='center'?width/2:0)
+ C.textAlign='left'
+ for(const [i,part] of s.split(glyphToken).entries()){
+   if(i%2){
+     const scale=size/24,angle=glyphAngles[part]||0
+     C.save()
+     C.translate(left+size*.56,y-size*.35);C.rotate(angle*PI/180);C.scale(scale,scale);C.translate(-12,-12)
+     C.lineWidth=2.7;C.lineJoin='round'
+     for(const {path,fill,rule} of glyphPaths[part]){
+       C.stroke(path);C.fillStyle=fill||'#ffe8d6';C.fill(path,rule)
+     }
+     C.restore()
+     left+=size*1.12
+   }else{
+     C.strokeText(part,left,y);C.fillStyle=c;C.fillText(part,left,y)
+     left+=C.measureText(part).width
    }
  }
+ C.textAlign=align
+}
+// Ground color shows the projected footprint before release and the live hit afterward.
+const groundStrikeFade=.18
+function markBossGround(left,right){
+ if(b.groundStrike?.at!==t)b.groundStrike={at:t,red:unblockableMoves.has(b.move),spans:[]}
+ b.groundStrike.spans.push([left,right])
+}
+function paintBossGround(left,right,red,alpha=1){
+ const width=right-left
+ if(!Number.isFinite(width)||width<=0||left>=960||right<=0||alpha<=0)return
+ const y=478,corner=Math.min(14,width*.23)
+ const edge=red?'#ff6a80':stage.color,ink=red?'#301323':'#16192e'
+ const light=red?'#ffe0d7':bossPaint[level].light
+ C.save();C.globalAlpha*=alpha
+ // Both ends rise from the floor line at the hit boundaries.
+ C.beginPath();C.moveTo(left,y-12);C.lineTo(left,y-7)
+ C.quadraticCurveTo(left,y,left+corner,y)
+ C.lineTo(right-corner,y);C.quadraticCurveTo(right,y,right,y-7)
+ C.lineTo(right,y-12)
+ C.lineCap='round';C.lineJoin='round'
+ C.lineWidth=7;C.strokeStyle=ink;C.stroke()
+ C.lineWidth=4;C.strokeStyle=edge;C.stroke()
+ C.lineWidth=1.5;C.strokeStyle=light;C.stroke()
+ const inset=Math.min(12,width*.16),size=Math.min(10,width*.12)
+ for(const dir of [1,-1]){
+   const x=(dir===1?left:right)+dir*inset
+   petal(x,y-1,size,dir*.68,edge)
+   petal(x+dir*5,y-1,size*.66,dir*1.18,light)
+ }
  C.restore()
+}
+function drawBossGroundForecast(){
+ const {move,aim,side,from,to}=b
+ if(!move||b.stun>t)return
+ const age=t-b.go,edge=side>0?960:0
+ const red=unblockableMoves.has(move)
+ const progress=unit((t-b.begin)/(b.go-b.begin))
+ const alpha=.88+.12*progress
+ // Keep the complete footprint visible throughout the charge.
+ const area=(left,right,opacity=alpha)=>paintBossGround(left,right,red,opacity)
+ const sweep=(start,end,radius,opacity=alpha)=>
+   area(Math.min(start,end)-radius,Math.max(start,end)+radius,opacity)
+ const impact=(x,radius,opacity=alpha)=>sweep(x,x,radius,opacity)
+ if(move==='lure'){
+   if(!b.fired)impact(lureLanding(),lureImpact.radius,age<0?.88:1)
+   return
+ }
+ if(move==='maiden'){
+   const beat=Math.floor(age),{radius}=bossSweep.maiden
+   if(age<0){
+     const end=maidenDashEnd(p.x,sign(p.x-b.x)||-1)
+     area(Math.min(b.x,p.x,end)-radius,Math.max(b.x,p.x,end)+radius,.84)
+   }else if(beat<3&&beat===b.beat&&age-beat<.47){
+     area(Math.min(from,aim,to)-radius,Math.max(from,aim,to)+radius)
+   }else if(age>=3.47&&age<3.72){
+     sweep(b.x+49*side,edge,badContactRadius)
+   }else if(age>=4.27&&age<4.92){
+     sweep(b.x,p.x,badContactRadius,.84)
+   }
+   return
+ }
+ if(move==='flurry'){
+   if(b.beat<3){
+     // The snowball travels toward the current target at the instant it launches.
+     const x=b.x+side*46,y=280,dx=p.x-x,dy=404-p.h-y
+     const wall=dx===0?Infinity:((dx>0?960:0)-x)/dx
+     const vertical=dy===0?Infinity:((dy>0?464:0)-y)/dy
+     const reach=Math.min(wall,vertical)
+     sweep(x,x+(Number.isFinite(reach)?dx*Math.max(0,reach):0),snowContactRadius,.84)
+   }
+   return
+ }
+ if(age>=0||b.fired)return
+ switch(move){
+ case 'bite':
+   impact(aim,lakePounce.radius)
+   break
+ case 'winter':
+   impact(aim,winterRadius)
+   break
+ case 'crosswind':
+   impact(aim,crosswind.radius,b.windLocked?1:.84)
+   break
+ case 'blade':
+   impact(aim,impactRadius)
+   break
+ case 'quake':
+   area(0,960)
+   break
+ case 'cleave':
+ case 'rain':
+   for(const x of zones())impact(x,move==='cleave'?bossStrike.cleaveRadius:bossStrike.rainRadius)
+   break
+ case 'dash':
+ case 'spin':
+   sweep(from,to,bossSweep[move].radius)
+   break
+ case 'cyclone':
+   sweep(from,edge,bossSweep.cyclone.radius)
+   break
+ case 'rush':{
+   const {radius,slashBack,slashAhead}=bossSweep.rush
+   const back=to-side*slashBack,end=to+side*slashAhead
+   area(Math.min(Math.min(from,to)-radius,back,end),Math.max(Math.max(from,to)+radius,back,end))
+   break
+ }
+ case 'roll':{
+   const start=from+side*(lakeRoll.lead-lakeRoll.contact)
+   sweep(start,edge,0)
+   break
+ }
+ case 'fire':
+ case 'high':
+   sweep(b.x,edge,badContactRadius)
+   break
+ case 'moon':
+   sweep(moonCentre(b.go).x,edge,moon.radius+moon.playerReach)
+   break
+ }
+}
+function drawBossGround(){
+ if(roam||b.entering||loss||cheer||!b.hp)return
+ drawBossGroundForecast()
+ const strike=b.groundStrike
+ if(strike&&t-strike.at<groundStrikeFade){
+   const alpha=1-unit((t-strike.at)/groundStrikeFade)
+   for(const [left,right] of strike.spans)paintBossGround(left,right,strike.red,alpha)
+ }
+ if(b.stun<=t&&t>=b.go){
+   const age=t-b.go
+   const {move}=b
+   let x=b.x,radius=0
+   if(move==='dash'||move==='spin')radius=bossSweep[move].radius
+   if(move==='rush'&&age<b.travel)radius=bossSweep.rush.radius
+   if(move==='maiden'&&age<3&&age%1>.47&&!b.touched)radius=bossSweep.maiden.radius
+   if(move==='cyclone'&&!airCombo()){x=b.windX;radius=bossSweep.cyclone.radius}
+   if(move==='roll'&&!b.fired){
+     const ball=rollingBall()
+     x=ball.x;radius=ball.r+lakeRoll.contact
+   }
+   if(radius&&Number.isFinite(x))paintBossGround(x-radius,x+radius,false)
+ }
+ for(const shot of shots){
+   if(shot.dead||shot.hero!=null||shot.age<shot.delay||shot.k!=='bad'&&shot.k!=='moon')continue
+   const radius=shot.k==='moon'?moon.radius+moon.playerReach:shot.snow?snowContactRadius:badContactRadius
+   paintBossGround(shot.x-radius,shot.x+radius,shot.k==='moon',.8)
+ }
 }
 function bossRing(x,y,w,h,ink,alpha=1){
  if(w<=0||h<=0||alpha<=0)return
@@ -3626,13 +3811,9 @@ function windCut(x,y,w,h,d,ink){
 function drawCrosswind(pre,z){
  const x=b.aim,r=crosswind.radius,a=t-b.go
  C.save()
- if(pre){
-   bossLane(x-r,x+r,80,473,z,'#ff2549',b.windLocked?'#ff4257':'#ff96a2')
-   if(b.windLocked){
-     const q=unit(1+a/crosswind.lock)
-     bossRing(x,462,r,9,'#ff9f86',1)
-     guardGlint(b.x+b.side*44,379,7+6*q,'#fff4c7')
-   }
+ if(pre&&b.windLocked){
+   const q=unit(1+a/crosswind.lock)
+   guardGlint(b.x+b.side*44,379,7+6*q,'#fff4c7')
  }
  if(a<.32){
    C.globalAlpha=pre?.85:1-unit(a/.32)
@@ -3666,7 +3847,7 @@ function drawBossField(pre,z){
  if(m==='crosswind')return drawCrosswind(pre,z)
  if(m==='wall'&&pre)return drawWall(b.wallX,true)
  if(m==='rush'){
-   rushPath(z)
+   rushPath()
    if(!pre&&age>=b.travel){
      const q=(age-b.travel)/.38,x=b.x+d*84
      bossRing(x,469,12+q*123,6+q*10,light,(1-q)*.86)
@@ -3685,25 +3866,12 @@ function drawBossField(pre,z){
    }
    return
  }
- if(m==='dash'||m==='spin'){
-   if(!pre)return
-   const reach=m==='spin'?177:67
-   const left=Math.min(b.from,b.to)-reach,right=Math.max(b.from,b.to)+reach
-   bossLane(left,right,m==='spin'?336:363,474,z,base,edge,sign(b.to-b.from),454)
-   bossRing(b.from,471,18+45*z,10,light,.58)
-   return
- }
  if((m==='fire'||m==='high')&&pre){
-   const y=m==='high'?329:445
-   bossLane(d>0?b.x:0,d>0?960:b.x,y-19,y+18,z,base,edge,d,y)
-   halo(b.x+d*54,y,12+z*29,edge)
+   halo(b.x+d*54,m==='high'?329:445,12+z*29,edge)
    return
  }
  if(m==='quake'){
-   if(pre){
-     bossLane(0,960,401,474,z,base,edge)
-     for(const x of zones())bossRing(x,465,21+z*51,8,light,.7)
-   }else{
+   if(!pre){
      const q=unit(age/.37)
      for(const x of zones()){
        bossRing(x,464,18+q*117,7+q*15,edge,.82*(1-q))
@@ -3714,10 +3882,8 @@ function drawBossField(pre,z){
  }
  if(m!=='cleave'&&m!=='rain')return
  for(const x of zones()){
-   const radius=m==='rain'?78:93
+   const radius=m==='rain'?bossStrike.rainRadius:bossStrike.cleaveRadius
    if(pre){
-     bossLane(x-radius,x+radius,87,474,z,base,edge)
-     bossRing(x,466,20+(radius-20)*z,11,light,.78)
      if(!soft){
        const y=92+z*z*345
        for(let i=-1;i<=1;i++)box(x+i*14,y-18-i*i*19,3,18,edge)
@@ -3787,7 +3953,7 @@ function bossAttackArt(){
    start=release
    recover=release+.32
  }
- if(m==='bite'&&!soft)lift=68*sin(PI*unit(1+(t-b.go)/.38))
+ if(m==='bite')lift=lakePounceLift(t-b.go)
  if(m==='cyclone'&&airCombo()){
    const a=t-b.lift
    const hit=a<.57?.45:a<.85?.68:.98
@@ -4029,14 +4195,14 @@ function drawBossWindup(){
  if(m==='crosswind')y=182
  if(m==='rush')y=245
  if(m==='maiden'&&b.changed)y=277-(age>=3&&age<3.47?44*sin(PI*(age-3)/.47):0)
- if(m==='bite'&&!soft)y-=68*sin(PI*unit(1+age/.38))
+ if(m==='bite')y-=lakePounceLift(age)
  if(m==='lure')y=154
  const x=clamp(Math.round(b.x),68,892),red=cue.danger
  drawCastMeter(x,y,cue.progress,red,red?charmPrompt(m):null,b.go-b.begin)
 }
 function drawCastMeter(x,y,progress,red,prompt,duration){
  const color=red?'#ff4257':'#40ffda',w=124
- if(prompt?.now)pathSign(x,y-17,controlHint('E 啾啾','點「啾啾」'),'#d89dbd',17)
+ if(prompt?.now)pathSign(x,y-17,'[e] 啾啾','#d89dbd',17)
  if(!hints.bars&&!(inPass()&&hints.assist))return
  C.save();C.translate(x-w/2,Math.round(y))
  C.beginPath();C.roundRect(0,-4,w,8,4)
@@ -4179,12 +4345,13 @@ function draw(){
  else drawBossPose(pose,size,airCombo()?sign(b.x-p.x)||-b.side:look)
  if(b.stun>t)label('♥',b.x,185+6*sin(clock*7),37,colors.e)
  }
+ drawBossGround()
  if(!roam)drawLoosePet()
  if(level===2&&b.hp&&!loss)drawFoxShift()
  if(pre&&b.move==='moon'){
    const m=moonCentre()
    drawMoon(m.x,m.y,9+(moon.radius-9)*Math.min(1,m.u*1.25),true,b.side)
-   if(hints.assist&&canCounter('moon')&&b.go-t<=charmWindow){
+   if(hints.assist&&!battlePetControls()&&canCounter('moon')&&b.go-t<=charmWindow){
      bossRing(m.x,m.y,26,26,'#ffce86')
      guardGlint(m.x,m.y,20,'#ffdf94')
    }
@@ -4367,13 +4534,7 @@ function draw(){
  label(bossTitle+(b.phase===2?' · 怒':''),473,34,23,'#fff0ea','left')
  label(b.hp+' / '+stage.hp,933,34,19,'#fff','right')
  healthMeter(473,46,460,14,b.hp,stage.hp,b.phase===2?'#ff725e':stage.color)
- if(!isSoul()&&!cheer&&!loss){
-   foxHud()
-   if(holding()||battlePetTarget()){
-     const action=holding()?'放下':'抱回'
-     label(controlHint('E 啾啾','點「啾啾」')+action+petTypes[run.pet.kind].name,480,520,19,'#ffdbed')
-   }
- }
+ if(!isSoul()&&!cheer&&!loss)foxHud()
  if(cheer)drawCheer()
  label(formatBattleTime(Math.floor(battleElapsed*1000)),402,49,24,'#ffdb98')
  }
@@ -4384,15 +4545,14 @@ const bookLabels={q:'返回',w:'音效',e:'上一項',r:'下一項',' ':'確認'
 function drawControls(){
  syncKit()
  const bathingControls=!menu.open&&mode==='play'&&bathing&&!bathing.leaving
- $('#showHints').classList.toggle('guide-kiss',!!(inPass()&&marked('steps')&&!marked('lure')&&!hints.assist&&(passClock.misses||passClock.cycles)))
  const use=$('#use')
  const descentControls=!menu.open&&!use.hidden&&use.classList.contains('descend')
  directions.classList.toggle('down-action',!!bathingControls||descentControls)
- const labels=menu.open?bookLabels:bathingControls?{down:'搓洗',' ':'離池'}:(b.entering||showingFrost()||showingSpring())&&mode==='play'?{' ':'略過'}:mode==='end'&&requiresSpringRevival()?{up:'靈泉',down:'靈泉',' ':'靈泉'}:mode==='end'&&!isSoul()?{up:'復活',down:'靈泉',' ':'復活'}:mode==='end'?{up:'重試',down:'返回',' ':'重試'}:
+ const labels=menu.open?bookLabels:bathingControls?{down:'搓洗',' ':'離池'}:(b.entering||showingRedReward()||showingFrost()||showingSpring())&&mode==='play'?{' ':'略過'}:mode==='end'&&requiresSpringRevival()?{up:'靈泉',down:'靈泉',' ':'靈泉'}:mode==='end'&&!isSoul()?{up:'復活',down:'靈泉',' ':'復活'}:mode==='end'?{up:'重試',down:'返回',' ':'重試'}:
    mode==='intro'||mode==='pause'?{up:'開始',' ':'確認'}:descentControls?{down:'沿繩下山'}:!use.hidden?{up:'互動'}:{}
  for(const k in btn){
    const el=btn[k],fox=!isSoul()&&!menu.open&&mode==='play'
-   const name=labels[k]||(k==='r'&&fox&&(!roam||inPass())&&!p.fire?'需狐火':'')||el.dataset.label
+   const name=labels[k]||(k==='e'&&fox&&battlePetControls()?'抱放':null)||(k==='r'&&fox&&(!roam||inPass())&&!p.fire?'需狐火':'')||el.dataset.label
    if(k==='r')el.style.opacity=fox&&(!roam||inPass())&&!p.fire?'.56':''
    if(el.getAttribute('aria-label')!==name){
      el.querySelector('b').nextSibling.nodeValue=name
@@ -4521,7 +4681,12 @@ function drawEntrance(){
  }
 }
 
-const winterPower=28
+const winterPower=28,winterRadius=268,snowContactRadius=36,badContactRadius=39
+const lakePounce={radius:96,height:123,flight:.38}
+const lakeRoll={charged:50,growth:12,lead:58,contact:21}
+function lakePounceLift(age){
+ return soft?0:68*sin(PI*unit(1+age/lakePounce.flight))
+}
 function snowStep(dt){
  if(b.stun>t||!b.move&&t<b.next)return
  if(!b.move){
@@ -4547,14 +4712,16 @@ function snowStep(dt){
    if(a>=0&&!b.fired){
      b.fired=true;shake=14;snd(170,.6,32)
      for(let i=-3;i<=3;i++)burst(b.x+i*80,452,frost,12)
-     if(abs(p.x-b.x)<268)knockdown(winterPower)
+     markBossGround(b.x-winterRadius,b.x+winterRadius)
+     if(abs(p.x-b.x)<winterRadius)knockdown(winterPower)
    }
    if(a>.58)finish()
  }else if(b.move==='bite'){
-   b.x=b.from+(b.aim-b.from)*unit((a+.38)/.38)
+   b.x=b.from+(b.aim-b.from)*unit(1+a/lakePounce.flight)
    if(a>=0&&!b.fired){
      b.fired=true;shake=6;snd(215,.19,56);burst(b.x,454,frost)
-     if(abs(p.x-b.x)<96&&p.h<123&&p.inv<=t){
+     markBossGround(b.aim-lakePounce.radius,b.aim+lakePounce.radius)
+     if(abs(p.x-b.aim)<lakePounce.radius&&p.h<lakePounce.height&&p.inv<=t){
        if(!harm(15))return
        const heal=Math.min(48,stage.hp-b.hp)
        b.hp+=heal
@@ -4566,7 +4733,9 @@ function snowStep(dt){
    b.x=b.from+(b.to-b.from)*unit(a/b.travel)
    if(a>=0){
      const ball=rollingBall()
-     if(!b.fired&&abs(p.x-ball.x)<ball.r+21&&p.h<ball.r*2){
+     const radius=ball.r+lakeRoll.contact
+     if(!b.fired&&abs(p.x-ball.x)<radius&&p.h<ball.r*2){
+       markBossGround(ball.x-radius,ball.x+radius)
        b.fired=true;harm();burst(ball.x,420,frost,24)
      }
      if(a>b.travel+.32){burst(ball.x,421,frost);finish()}
@@ -4584,7 +4753,7 @@ function snowStep(dt){
 }
 function flakeStep(s,dt){
  s.x+=dt*s.vx;s.y+=dt*s.vy
- if(abs(p.x-s.x)<36&&s.y>314-p.h+(p.duck?48:0)&&s.y<485-p.h){
+ if(abs(p.x-s.x)<snowContactRadius&&s.y>314-p.h+(p.duck?48:0)&&s.y<485-p.h){
    if(harm(9)){p.frost=t+1.35;text('霜寒',p.x,275-p.h,frost)}
    s.dead=true
  }
@@ -4594,8 +4763,8 @@ function flakeStep(s,dt){
 }
 function rollingBall(){
  const u=unit((t-b.begin)/(b.go-b.begin)),a=t-b.go
- const r=15+35*u+12*unit(a/b.travel)
- return {r,x:b.x+b.side*(58+r+Math.max(0,a-b.travel)*500)}
+ const r=15+(lakeRoll.charged-15)*u+lakeRoll.growth*unit(a/b.travel)
+ return {r,x:b.x+b.side*(lakeRoll.lead+r+Math.max(0,a-b.travel)*500)}
 }
 function snowball(x,y,r,a){
  C.save();C.translate(x,y);C.rotate(a)
@@ -4672,8 +4841,7 @@ function drawLakeBoss(reaction){
  if(m==='lure')pose=a<0?1:2
  if(m==='roll'){
    pose=b.fired?0:1
-   if(a<0)bossLane(b.side>0?b.from:0,b.side>0?960:b.from,349,474,z,'#3266b8',frost,b.side,448)
-   if(!b.fired){
+     if(!b.fired){
      const ball=rollingBall(),floor=473-ball.r
      if(a>=0){
        bossRing(ball.x,472,ball.r*.9,8,'#a5f5ff',.72)
@@ -4685,12 +4853,11 @@ function drawLakeBoss(reaction){
      snowball(ball.x,floor,ball.r,soft?0:t*b.side*7)
    }
  }else if(m==='bite'){
-   pose=a<-.38?0:a<-.11?4:2
-   if(a<0)bossLane(b.aim-96,b.aim+96,350,474,z,'#255bbd','#91dbff')
-   else if(a<.36){
+   pose=a< -lakePounce.flight?0:a<-.11?4:2
+   if(a>=0&&a<.36){
      const q=a/.36
      bossRing(b.aim,465,24+q*83,6+q*12,'#bffcff',1-q)
-     bossSparks(b.aim,459,q,96,'#83d6ff','#f3ffff',13)
+     bossSparks(b.aim,459,q,lakePounce.radius,'#83d6ff','#f3ffff',13)
      for(const d of [-1,1])for(let i=0;i<3;i++){
        const x=b.aim+d*(26+i*19)
        shard(x,462,6,(1-q)*(24+i*5),d*7)
@@ -4707,14 +4874,7 @@ function drawLakeBoss(reaction){
  }else if(m==='winter'){
    pose=a<0?3:2
    const x=b.aim
-   if(a<0){
-     bossLane(x-268,x+268,105,474,z,'#3478ce','#ff718d')
-     bossRing(x,462,56+212*z,12+7*z,'#b1f6ff',.83)
-     for(const d of [-1,1]){
-       const border=x+d*268
-       if(border>45&&border<915)label(d<0?'«':'»',border-d*25,325,27,'#e9ffff')
-     }
-   }else{
+   if(a>=0){
      const q=unit(a/.58)
      bossRing(x,464,58+210*q,10+17*q,'#f2ffff',1-q)
      for(let i=-8;i<=8;i++){
@@ -4883,7 +5043,8 @@ function readRun(){
 }
 let run=lab?{...fresh(),room:'peak'}:readRun(),story=-1,notice='',noticeEnd=0,face=1
 const add=(a,v)=>{if(!a.includes(v))a.push(v)}
-const unlocked=()=>run.won.includes(0)&&run.won.includes(1)
+const palaceBossCount=()=>Number(run.won.includes(0))+Number(run.won.includes(1))
+const unlocked=()=>palaceBossCount()===2
 function persist(){
  if(lab)return
  saved=true
@@ -4909,6 +5070,7 @@ function goRoom(room,x=480){
  face=x>600?-1:1;p.x=x;b.hp=0;b.x=1300;b.next=Infinity
  if(room==='pass')startPass()
  restorePet()
+ updatePetClimate()
  noticeEnd=0;screen('play');persist();updateUse()
 }
 function fight(){
@@ -4964,7 +5126,7 @@ function award(i){
  snd(600,.38,1260)
 }
 // Keep arena coordinates centered on zero camera offset for the combat system.
-const margin=600,westExit=130-margin,cliff=-258,summit=-174,bridgeArrival=1378,ashStair=190-margin,ashTutorialEntry=820+margin
+const margin=600,westExit=130-margin,cliff=-258,summit=-174,bridgeArrival=1378,ashStair=190-margin,ashTutorialEntry=734+margin
 // The pass uses the arena's wind, guard and flight clocks. Only settled
 // milestones are saved. A spent flame can always be earned on the next gust.
 const inPass=()=>roam&&run.room==='pass'
@@ -4981,11 +5143,32 @@ const petHere=()=>!lab&&!isSoul()&&run.pet&&(roam||battleWithKitten)&&
  (run.pet.held||run.pet.room===run.room)
 const holding=()=>petHere()&&run.pet.held
 const loosePetHere=()=>petHere()&&!holding()
-const battlePetTarget=()=>!roam&&loosePetHere()
+const battlePetControls=()=>!roam&&battleWithKitten
+const battlePetTarget=()=>battlePetControls()&&loosePetHere()
 const petNear=()=>loosePetHere()&&abs(run.pet.x-p.x)<132
 const hugging=()=>holding()&&companion.hug!=null
 const petWaking=()=>petHere()&&companion.wake!=null
-const petWakeTime=1.24
+const petWakeTime=1.24,petBristleTime=.95,petExposureTime=15000
+const petClimates={
+ mirror:{sheet:'kittenColdCry',hint:'冷得哭了'},
+ forge:{sheet:'kittenHotCry',hint:'熱得哭了'}
+}
+function petClimate(pet){
+ return pet&&!pet.held&&!pet.fainted?petClimates[pet.room]:null
+}
+const cryingPetClimate=pet=>pet?.climateCrying===true?petClimate(pet):null
+function updatePetClimate(){
+ const pet=run.pet
+ if(!petClimate(pet)||pet.climateCrying===true||petWaking())return false
+ const now=Date.now()
+ if(!Number.isFinite(pet.exposedAt)||pet.exposedAt<=0||pet.exposedAt>now){
+   pet.exposedAt=now
+   return true
+ }
+ if(now-pet.exposedAt<petExposureTime)return false
+ pet.climateCrying=true
+ return true
+}
 function restorePet(){
  if(marked('lure')&&!run.pet)run.pet={kind:'kitten',held:true}
  companion={rest:1,dir:-1,wet:run.room==='bath'&&run.pet?.wet}
@@ -5004,18 +5187,20 @@ function canHandlePet(){
 }
 function putDownPet(){
  if(!holding()||!canHandlePet())return
- if(notice===petJumpHint())noticeEnd=0
  const pet=run.pet
  delete pet.home
- const nearTree=inPass()&&!marked('upper')
- const east=nearTree?passTraps[marked('lower')?3:2].tree-63:inPass()&&!marked('shattered')?relicLimit:eastBound()-15
+ let east=eastBound()-15
+ if(inPass()&&!marked('shattered'))east=Math.min(east,relicLimit)
+ if(inPass()&&!marked('upper'))east=Math.min(east,passTraps[marked('lower')?3:2].tree-63)
  const wet=!!bathing,d=axis()||(roam?face:sign(b.x-p.x)||face)
  const destination=p.x+d*84
  const x=wet?clamp(destination,poolL+38,poolR-38):roam?
    clamp(destination,run.room==='bath'?78:55-margin,run.room==='bath'?874:east):
    clamp(destination,petArenaLeft,petArenaRight)
  Object.assign(pet,{held:false,room:run.room,x,wet})
- companion={rest:1.25,dir:-d,drop:.32,from:p.x+d*33,wet}
+ delete pet.climateCrying
+ if(petClimate(pet))pet.exposedAt=Date.now()
+ companion={rest:1.25,dir:-d,drop:.32,from:p.x+d*33,wet,bristle:battlePetControls()?petBristleTime:0}
  snd(510,.12,320)
  persist()
 }
@@ -5032,9 +5217,11 @@ function petKiss(s,dt){
  if((pet.x-p.x)*s.dir< -24||abs(dx)>46+dt*charmSpeed||abs(s.y-(companion.wet?poolY-20:404))>86)return false
  s.dead=true
  reversal.bloom={at:healthMeterTime,x:pet.x,y:companion.wet?poolY-20:414,perfect:false,path:s.stars,flight:s.age}
- if(pet.fainted){
+ const crying=!!cryingPetClimate(pet)
+ if(pet.fainted||crying){
    delete pet.fainted
    companion.wake=0
+   companion.wakeFromCrying=crying
    noticeEnd=0
    keys.clear();centerStick();pointers.clear();updateUse()
  }else beginHug(pet.kind,pet.x,companion.wet?poolY+19:474)
@@ -5055,7 +5242,7 @@ function petStep(dt){
  if(c.wake!=null){
    const previous=c.wake
    c.wake+=dt
-   if(previous<.24&&c.wake>=.24)notifyWorld(petTypes[pet.kind].name+'醒了')
+   if(!c.wakeFromCrying&&previous<.24&&c.wake>=.24)notifyWorld(petTypes[pet.kind].name+'醒了')
    if(c.wake>=petWakeTime){
      beginHug(pet.kind,pet.x,474)
      persist()
@@ -5063,6 +5250,8 @@ function petStep(dt){
    return
  }
  if(pet.fainted)return
+ if(updatePetClimate())persist()
+ if(cryingPetClimate(pet))return
  if(pet.held){
    c.perch=unit((c.perch||0)+(petNeedsHead()?1:-1)*dt/.14)
    if(c.hug!=null){
@@ -5074,6 +5263,7 @@ function petStep(dt){
    return
  }
  if(c.drop>0){c.drop=Math.max(0,c.drop-dt);return}
+ if(c.bristle>0)c.bristle=Math.max(0,c.bristle-dt)
  if(c.dive!=null){
    c.dive+=dt
    const u=unit(c.dive/.65)
@@ -5093,8 +5283,8 @@ function petStep(dt){
  if(c.to==null||abs(c.to-pet.x)<3){
    let lo=roam?55-margin:petArenaLeft,hi=roam?eastBound()-20:petArenaRight
    if(c.wet){lo=poolL+38;hi=poolR-38}
-   if(inPass()&&!marked('shattered'))hi=relicLimit
-   if(inPass()&&!marked('upper'))hi=passTraps[marked('lower')?3:2].tree-63
+   if(inPass()&&!marked('shattered'))hi=Math.min(hi,relicLimit)
+   if(inPass()&&!marked('upper'))hi=Math.min(hi,passTraps[marked('lower')?3:2].tree-63)
    // Wander near the drop site so a pet can always be found again.
    const origin=pet.home??(pet.home=pet.x)
    c.to=clamp(origin+(random()-.5)*(c.wet?340:530),lo,hi)
@@ -5106,11 +5296,10 @@ function petStep(dt){
    c.rest=1.4+random()*3.4;c.sleep=random()<.45
  }
 }
-function drawPetFrame(kind,x,y,dir,frame,size){
- const spec=petTypes[kind]
+function drawPetFrame(kind,x,y,dir,frame,size,sheet=petTypes[kind].sheet){
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(-dir,1)
  C.imageSmoothingEnabled=false
- C.drawImage(img[spec.sheet],frame%4*112,Math.floor(frame/4)*112,112,112,-size/2,-size*103/112,size,size)
+ C.drawImage(img[sheet],frame%4*112,Math.floor(frame/4)*112,112,112,-size/2,-size*103/112,size,size)
  C.restore()
 }
 function drawPoisonMark(x,y,opacity){
@@ -5133,16 +5322,21 @@ function drawRecoveringPet(pet,c){
  C.imageSmoothingEnabled=false
  C.drawImage(img[wakeSheet],frame*160,0,160,160,x-drawSize/2,474-drawSize*149/160,drawSize,drawSize)
  C.restore()
- const poison=pet.fainted?1:1-unit(age/.36)
+ const poison=c.wakeFromCrying?0:pet.fainted?1:1-unit(age/.36)
  if(poison>0)drawPoisonMark(x-14,422+(soft?0:sin(clock*3)*2),poison)
 }
 function drawLoosePet(){
  if(!petHere()||holding())return
  const pet=run.pet,c=companion,x=pet.x,kind=pet.kind,size=petTypes[kind].size
  const stride=Math.floor(clock*10)%4
- let frame=c.rest>0?(c.sleep?3:0):4+stride
+ const frame=c.rest>0?(c.sleep?3:0):4+stride
+ const climate=cryingPetClimate(pet)
  if(pet.fainted||petWaking()){
    drawRecoveringPet(pet,c)
+ }else if(climate){
+   oval(x,474,31,6,'#1b112987')
+   const cryFrame=soft?0:Math.floor(clock*6)%4
+   drawPetFrame(kind,x,474,c.dir,cryFrame,size,climate.sheet)
  }else if(c.drop>0){
    const u=1-c.drop/.32
    const originY=c.wet?poolY+12:398,landingY=c.wet?poolY+19:473
@@ -5158,7 +5352,8 @@ function drawLoosePet(){
    if(c.splash>0)waterRing(x,poolY+6,80-95*c.splash,c.splash)
  }else{
    oval(x,474,31,6,'#1b112987')
-   drawPetFrame(kind,x,474,c.dir,frame,size)
+   if(c.bristle>.11)drawPetFrame(kind,x,474,c.dir,0,size,'kittenBristle')
+   else drawPetFrame(kind,x,474,c.dir,c.bristle>0?2:frame,size)
  }
 }
 const petNeedsHead=()=>!!(p.action||p.rope||p.duck)||heroHurtFrame()>=0
@@ -5187,11 +5382,17 @@ function drawCarry(skin=run.skin){
    drawPetFrame(kind,c.x+(p.x+14*d-c.x)*u,c.y+(y-74-c.y)*u-72*sin(PI*u),-d,u<.64?4:2,112-50*u)
    return
  }
- // Each outfit has the same eight poses, registered at the soles.
- const rub=[0,1,2,3,2,3,1,0]
- const frame=hugging()?rub[Math.floor((age-.47)/.15)]:axis()&&!p.h?4+Math.floor(clock*11)%4:0
  C.save();C.translate(Math.round(p.x),Math.round(y));C.scale(d,1)
  C.imageSmoothingEnabled=false
+ // The airborne rows share the grounded carry cels' scale and foot pivot.
+ if(p.h){
+   const row=p.vy> -65?0:1
+   C.drawImage(img.petJump,skin*224,row*224,224,224,-112,-194,210,210)
+   C.restore()
+   return
+ }
+ const rub=[0,1,2,3,2,3,1,0]
+ const frame=hugging()?rub[Math.floor((age-.47)/.15)]:axis()?4+Math.floor(clock*11)%4:0
  const atlas=img[petTypes[kind].carry+skin]
  if(frame===0&&!hugging()&&!soft){
    // Keep the feet and hem planted while the shoulders and kitten rise together.
@@ -5208,8 +5409,9 @@ function drawCarry(skin=run.skin){
  C.restore()
 }
 
-const passExtra=2040,altarX=3310,relicX=3030,relicLimit=relicX-155
-const eastBound=()=>913+margin+(inPass()?passExtra:0)
+const passExtra=2040,chestX=1850,altarX=3310,relicX=3030,relicLimit=relicX-155
+const needsRedChest=()=>marked('lower')&&!marked('red')
+const eastBound=()=>inPass()?(needsRedChest()?chestX+112:913+margin+passExtra):913+margin
 const passTraps=[
  {x:-294,period:2.45,delay:1.01},
  {x:-42,period:2.45,delay:2.64},
@@ -5219,20 +5421,22 @@ const passTraps=[
 let passClock
 function startPass(){
  prepareMeow()
- passClock={start:marked('lure')?0:null,misses:0,gustEnd:0,go:keeperCharge,cycles:0}
+ passClock={lowerStart:0,upperStart:0,misses:0,gustEnd:0,go:keeperCharge}
  if(marked('kindled')&&marked('upper'))add(run.events,'shattered')
- p.x=marked('shattered')?altarX-58:marked('upper')?passTraps[3].tree+90:marked('lower')?chestX-134:marked('lure')?840:marked('steps')?keeperX-175:-511
+ if(needsRedChest())p.x=chestX-134
+ else p.x=marked('shattered')?altarX-58:marked('upper')?passTraps[3].tree+90:marked('lower')?chestX-134:marked('lure')?840:marked('steps')?keeperX-175:-511
  face=1
 }
 function remember(id){
  add(run.events,id);persist()
 }
 function trapAge(v){
- const time=t-(v.seal==='lower'?passClock.start:0)
+ const start=v.seal==='lower'?passClock.lowerStart:v.seal==='upper'?passClock.upperStart:0
+ const time=t-start
  return ((time-v.delay+v.period*2+.95)%v.period)-.95
 }
 function activeTrap(v){
- return v.seal?!marked(v.seal)&&(v.seal==='lower'?marked('lure'):marked('lower')):!marked('steps')
+ return v.seal?!marked(v.seal)&&(v.seal==='lower'?marked('lure'):marked('red')):!marked('steps')
 }
 const keeperCharge=1.55,keeperX=496
 let meowBuffer
@@ -5256,7 +5460,7 @@ function keeperStep(dt){
  const c=passClock,age=t-c.go
  if(p.x<keeperX-275){c.go=t+keeperCharge;return}
  if(age>=.65){c.go=t+keeperCharge;return}
- if(age>=0&&age<dt){c.cycles++;meow()}
+ if(age>=0&&age<dt)meow()
 }
 function charmKeeper(s,dt){
  if(marked('lure')||!marked('steps')||s.dir!==1||abs(s.y-365)>96)return false
@@ -5270,7 +5474,7 @@ function charmKeeper(s,dt){
    passClock.misses++;snd(380,.13,210)
    return true
  }
- passClock.start=t;passClock.misses=0
+ passClock.lowerStart=t;passClock.misses=0
  beginHug('kitten',keeperX,474);remember('lure');burst(keeperX,355,colors.e,28)
  text('完美飛吻',keeperX,282,'#ffdf92');labSound('perfectCharm')
  if(!soft)p.hitStop=.055
@@ -5293,7 +5497,7 @@ function drawKeeper(){
 function passFlight(){
  const gate=passTraps[marked('lower')?3:2]
  if(!marked('shattered'))p.to=Math.min(p.to,relicLimit)
- if(marked('upper'))return
+ if(!activeTrap(gate))return
  if(p.to<gate.tree+48){
    p.to=Math.min(p.to,gate.tree-60)
    return
@@ -5301,7 +5505,7 @@ function passFlight(){
  // The airborne slash reaches the weak point on the upper trunk.
  if(gate.seal==='upper'&&p.h<132){
    p.to=gate.tree-60
-   text('↑',gate.tree,gate.cutY,'#ffd7eb')
+   text('[jump]',gate.tree,gate.cutY,'#ffd7eb')
    snd(260,.2,94)
  }else p.treeCut=gate
 }
@@ -5442,7 +5646,7 @@ function drawRelic(){
  }
  if(c.orb){
    drawBossProjectile(c.orb,1)
-   if(hints.assist&&c.orb.x>p.x&&c.orb.x-p.x<=37+395*perfectWindow())pathSign(p.x,269-p.h,'W','#d89dbd',24)
+   if(hints.assist&&c.orb.x>p.x&&c.orb.x-p.x<=37+395*perfectWindow())pathSign(p.x,269-p.h,'[w]','#d89dbd',24)
  }
 }
 function passStep(dt){
@@ -5477,7 +5681,7 @@ function passStep(dt){
 function pathSign(x,y,title,tint='#b785a1',size=21){
  C.save()
  C.font='bold '+size+'px system-ui'
- const half=Math.ceil(C.measureText(title).width/2)+15
+ const half=Math.ceil(hintWidth(title,size)/2)+15
  const left=x-half,right=x+half,top=y-size-6,bottom=y+9,corner=5
  const shade=C.createLinearGradient(0,top,0,bottom)
  shade.addColorStop(0,'#42263ded')
@@ -5496,7 +5700,6 @@ function passGate(x,i,size){
  C.drawImage(img.gates,i%3*512,Math.floor(i/3)*512,512,512,x-size/2,478-size,size,size)
  gleam(x,494-size,1)
 }
-const chestX=1850
 function drawChest(){
  const empty=marked('red'),opening=story>=0&&!empty
  const x=chestX,anchor=empty?152:opening?139:158
@@ -5511,7 +5714,7 @@ function drawChest(){
    C.save();C.globalAlpha=light
    halo(x,363,96,'#ff812e');oval(x-1,365,25,4,'#ffedb1')
    C.restore()
- }else if(!empty)pathSign(x,310,controlHint('↑ 緋花羽衣','緋花羽衣'),'#ff99a6')
+ }else if(!empty)pathSign(x,310,tapInteraction('緋花羽衣'),'#ff99a6')
 }
 const plantCrops=[[37, 40, 260, 256], [402, 222, 171, 74], [45, 421, 239, 139], [421, 502, 136, 58]]
 function plantSprite(frame,x,y,w,h){
@@ -5560,7 +5763,7 @@ function drawAshPortal(){
      guardGlint(px,y-5-u*88,1+2*sin(u*PI),'#ffd69d')
    }
  }
- pathSign(x,346,active?controlHint('↑ 燼花社','燼花社'):'燼花社')
+ pathSign(x,346,active?tapInteraction('燼花社'):'燼花社')
 }
 function drawPass(){
  for(const v of passTraps){
@@ -5584,7 +5787,7 @@ function drawPass(){
  drawChest()
  drawRelic()
  drawAshPortal()
- if(!marked('upper')&&p.x>1600)pathSign(2100,151,'祭火密徑  ›')
+ if(marked('red')&&!marked('upper')&&p.x>1600)pathSign(2100,151,'祭火密徑  ›')
  // The same ruby lights up on the sentinel and the stone foxes.
  for(const x of [-173,1144]){
    const glow=marked(x<0?'lure':'lower')
@@ -5594,29 +5797,23 @@ function drawPass(){
 function passHint(){
  if(story>=0)return marked('red')?'':'朱漆衣箱'
  if(door())return tapInteraction(door()[1])
- if(!marked('steps'))return passClock.hitDir?controlHint('鬆開方向，等藤蔓縮回去。','放開搖桿，等藤蔓縮回去。'):passClock.misses>1?'璃花「藤蔓竄出來時，跳過去！」':''
- if(!marked('lure')){
-   if(p.x<keeperX-275)return '遠處傳來鈴聲……'
-   if(!hints.assist&&(passClock.misses||passClock.cycles)&&(passClock.go-t<.2||passClock.go-t>1))return '抓不準？右上角「戰鬥提示」可開啟飛吻時機'
-   return (hints.assist?controlHint('提示亮起時施放啾啾（E）','提示亮起時點「啾啾」'):controlHint('E 啾啾','點「啾啾」'))+'　♥　在小貓喵出聲前一刻親到牠！'
- }
+ if(!marked('steps'))return passClock.hitDir?'鬆開方向，等藤蔓縮回去。':passClock.misses>1?'藤蔓竄出時 [jump] 跳過去':''
+ if(!marked('lure'))return p.x<keeperX-275?'':'[e] 抓準時機啾啾！'
+ if(needsRedChest())return p.x<chestX?'先打開朱漆衣箱　›':'‹　先打開朱漆衣箱'
  if(marked('upper')&&p.x>2380){
    if(marked('shattered'))return p.x>altarX?'‹　燼花社傳點':'燼花社傳點　›'
-   return p.fire===3?'滿狐火！再一次完美格擋，反彈擊碎狐面':controlHint('W 完美格擋　蓄滿三盞狐火','點「格擋」反彈楓葉刃，蓄滿狐火')
+   return p.fire===3?'滿狐火！再一次完美格擋，反彈擊碎狐面':'[w] 完美格擋　蓄滿三盞狐火'
  }
- if(marked('lower')&&p.x<2110){
-   if(!marked('red'))return p.x<chestX?'朱漆衣箱　›':'‹　朱漆衣箱　　　祭火密徑　›'
-   return '祭火密徑　›'
- }
+ if(marked('lower')&&p.x<2110)return '祭火密徑　›'
  if(marked('upper'))return '祭火密徑　›'
- if(p.fire)return marked('lower')?controlHint('跳起後按 R　斬開上方樹幹','跳起後點「瞬斬」，斬開上方樹幹'):controlHint('R 瞬斬　斬開樹幹','點「瞬斬」斬開樹幹')
- if(!marked('lower')&&p.x<815)return controlHint('完美格擋取得狐火，才能用 R 瞬斬','完美格擋取得狐火，才能用瞬斬')
- return passClock.misses>=2?'璃花「等楓葉刃靠近再格擋。」':controlHint('W 完美格擋楓葉刃　→　狐火解鎖 R','點「格擋」反彈楓葉刃，取得狐火')
+ if(p.fire)return marked('lower')?'[jump] 起跳後 [r] 斬開上方樹幹':'[r] 瞬斬　斬開樹幹'
+ if(!marked('lower')&&p.x<815)return '[w] 完美格擋取得狐火，才能 [r] 瞬斬'
+ return passClock.misses>=2?'璃花「等楓葉刃靠近再格擋。」':'[w] 完美格擋楓葉刃　·　取得狐火後可 [r] 瞬斬'
 }
 function guide(){
- if(hugging())return '♥　再次施放啾啾可放下'+petTypes[run.pet.kind].name
- if(petHere()&&run.pet.fainted&&abs(p.x-run.pet.x)<220)return petTypes[run.pet.kind].name+controlHint('暈倒了　·　E 啾啾喚醒','暈倒了　·　點「啾啾」喚醒')
- if(petNear())return controlHint('E 啾啾抱回','點「啾啾」抱回')+petTypes[run.pet.kind].name
+ if(petHere()&&run.pet.fainted&&abs(p.x-run.pet.x)<220)return petTypes[run.pet.kind].name+'暈倒了　·　[e] 喚醒'
+ const climate=petNear()&&!petWaking()?cryingPetClimate(run.pet):null
+ if(climate)return petTypes[run.pet.kind].name+climate.hint+'　·　[e] 安撫'
  if(inPass())return passHint()
  if(run.room==='ash'){
    if(story>=0)return ''
@@ -5721,8 +5918,8 @@ function enterGate(k){
 function door(){
  if(bathing)return null
  if(inPass()){
-   if(marked('shattered')&&abs(p.x-altarX)<106)return ['kindle','傳送至燼花社']
-   if(marked('lower')&&!marked('red')&&abs(p.x-chestX)<158&&!p.h&&!p.action)return ['red','打開朱漆衣箱']
+   if(marked('red')&&marked('shattered')&&abs(p.x-altarX)<106)return ['kindle','傳送至燼花社']
+   if(needsRedChest()&&abs(p.x-chestX)<158&&!p.h&&!p.action)return ['red','打開朱漆衣箱']
    return null
  }
  if(run.room==='ash'&&bridgeOpen()&&abs(p.x-ashStair)<72)return ['stair','傳送至赤燼橋']
@@ -5761,7 +5958,11 @@ function updateUse(){
  if(option){
    const local=isLocal(option[0])
    if(el.disabled===local)el.disabled=!local
-   if(el.textContent!==option[1])el.textContent=option[1]
+   const hint=option[0]==='descend'?'[down] '+option[1]:tapInteraction(option[1])
+   if(el.dataset.hint!==hint){
+     el.dataset.hint=hint
+     setControlHint(el,hint)
+   }
  }
 }
 function crossPath(){
@@ -5777,7 +5978,7 @@ function crossPath(){
  return true
 }
 function edgeExit(){
- if(!roam||mode!=='play'||crossing||story>=0||cheer||menu.open||p.rope)return false
+ if(!roam||mode!=='play'||crossing||story>=0||cheer||menu.open||bossEntryDialog.open||p.rope)return false
  if(run.room==='bath'){
   if(p.x<860)return false
   transfer('garden',springX)
@@ -5789,7 +5990,7 @@ function edgeExit(){
 }
 function enterBossGate(action){
  const enter=()=>action==='palace'?transfer('peak',195):fight()
- if(!holding())return enter()
+ if(!holding()||action==='palace'&&!canChallenge(2))return enter()
  centerStick();pointers.clear();keys.clear()
  bossEntryDialog.returnValue=''
  bossEntryDialog.onclose=()=>{
@@ -5798,11 +5999,18 @@ function enterBossGate(action){
  }
  bossEntryDialog.showModal()
 }
+function bossEntryInput(k){
+ const options=bossEntryDialog.querySelectorAll('button')
+ const current=document.activeElement===options[1]?1:0
+ if(['a','d','up','down','e','r'].includes(k))options[1-current].focus()
+ if(k===' '||k==='enter')options[current].click()
+ if(k==='q')bossEntryDialog.close('cancel')
+}
 function interact(){
  if(crossing||!roam||mode!=='play'||story>=0||menu.open||bossEntryDialog.open||hugging()||petWaking())return
  const a=door()?.[0]
  if(a==='scenic')return activateScenicProp()
- if(a==='spring')return run.owned.includes(4)?visitSpring():notifyWorld(controlHint('挑戰失敗時，按 ↓ 可從靈泉復活','挑戰失敗時，點「前往靈泉」即可復活'))
+ if(a==='spring')return run.owned.includes(4)?visitSpring():notifyWorld('挑戰失敗後，可用 [down] 前往靈泉復活')
  if(a==='souls')journal('souls')
  if(a==='wardrobe')journal('skins')
  if(a==='descend')transfer('wind',cliff,-1)
@@ -5839,6 +6047,8 @@ function travel(){
  b.x=face>0?eastBound()+387:-340-margin
  updateUse()
 }
+const redClaimDelay=.84,redRewardDuration=4.6
+const showingRedReward=()=>inPass()&&story>=redClaimDelay
 const frostChestX=-388,frostClaimDelay=.84,frostDuration=3.8
 const frostLatchDuration=.52
 let frostLatchAt=null
@@ -5868,10 +6078,10 @@ function finishFrost(){
  else award(2)
 }
 // Petals gather into one warm point before the cloth catches the light.
-function drawRedReward(){
+function drawRedChestEffect(){
  const x=p.x-camera(),chest=chestX-camera()
- const charge=unit((story-.25)/.59)
- if(story<.84){
+ const charge=unit((story-.25)/(redClaimDelay-.25))
+ if(story<redClaimDelay){
    if(charge<=0)return
    const y=365-92*sin(charge*PI*.75),cx=chest+(x-chest)*charge
    C.save();C.globalAlpha=unit(charge*4)
@@ -5887,7 +6097,8 @@ function drawRedReward(){
    C.restore()
    return
  }
- const age=story-.84
+ const age=story-redClaimDelay
+ if(age>=.53)return
  C.save()
  const light=1-unit(age/.53)
  C.globalAlpha=light*.85
@@ -5902,20 +6113,27 @@ function drawRedReward(){
      else petal(px,py,4+i%4,a+age*5,i%3?'#ff987c':'#ffdc9e')
    }
  }
- C.globalAlpha=soft?1:unit(age/.12)*unit((1.75-story)/.22)
- const titleX=clamp(x,164,796),y=128
- const ink=C.createLinearGradient(titleX-150,0,titleX+150,0)
- ink.addColorStop(0,'#32142a00')
- ink.addColorStop(.22,'#32142aea')
- ink.addColorStop(.78,'#32142aea')
- ink.addColorStop(1,'#32142a00')
- box(titleX-150,y-31,300,68,ink)
- box(titleX-102,y+34,204,1,'#f7b67b')
- blossom(titleX-114,y+2,8,.1,'#d46769','#ffe1a1')
- blossom(titleX+114,y+2,8,.1,'#d46769','#ffe1a1')
- label('緋花羽衣',titleX,y+7,31,'#ffe5b3')
- label('獲得新造型',titleX,y+27,14,'#f3bb92')
  C.restore()
+}
+function showRedReward(){
+ const age=story-redClaimDelay
+ C.save()
+ C.globalAlpha=soft?1:unit(Math.min(age/.32,(redRewardDuration-story)/.42))
+ C.drawImage(img.redAward,0,0,960,540)
+ const shade=C.createLinearGradient(0,0,555,0)
+ shade.addColorStop(0,'#1d1028c7')
+ shade.addColorStop(.6,'#1d102860')
+ shade.addColorStop(1,'#1d102800')
+ box(0,0,555,540,shade)
+ outfitBanner()
+ label(areas.pass.name,70,165,22,'#ffbdab','left')
+ label(outfits[3],66,232,53,'#fff0da','left')
+ box(69,250,198,2,'#e8af82')
+ label(skipHint(),916,505,17,'#fff2e5','right')
+ C.restore()
+}
+function finishRedReward(){
+ story=-1;keys.clear();updateUse()
 }
 function outfitBanner(){
  C.save()
@@ -5969,7 +6187,7 @@ function drawFrostChest(){
      }
    }
  }
- if(roam&&!opening)pathSign(x,y-155,unlocked?controlHint('↑ 冰紋寶箱','冰紋寶箱'):'冰紋寶箱・上鎖',unlocked?'#c9f4ff':'#a7bfd7')
+ if(roam&&!opening)pathSign(x,y-155,unlocked?tapInteraction('冰紋寶箱'):'冰紋寶箱・上鎖',unlocked?'#c9f4ff':'#a7bfd7')
 }
 function showFrost(){
  if(story<frostClaimDelay)return
@@ -5994,11 +6212,12 @@ function showFrost(){
 function storyStep(dt){
  if(inPass()){
    story+=dt
-   if(story>=.84&&!marked('red')){
+   if(story>=redClaimDelay&&!marked('red')){
      unlockOutfit(3);run.skin=3;remember('red')
+     passClock.upperStart=t
      snd(520,.36,785);snd(1046,.48,1397)
    }
-   if(story>=1.75){story=-1;keys.clear();notifyWorld('璃花「沿著右邊的密徑，找找祭火吧。」');updateUse()}
+   if(story>=redRewardDuration)finishRedReward()
    return
  }
  if(showingSpring()){story+=dt;if(story>=5)finishSpring();return}
@@ -6089,6 +6308,7 @@ function drawPassPlate(){
  }
  C.drawImage(passPlate,margin+camera(),2,960,538,0,0,960,538)
 }
+const ashBackdropLift=4
 function backdrop(){
  const id=mode==='intro'?'cover':trial?'mirror':run.room
  if(id==='cover'){
@@ -6097,7 +6317,7 @@ function backdrop(){
  }
  else{
    // Align each painted floor with the actors' baseline; upper inset lies under HUD.
-   const lift={pass:2,garden:16,wind:25,forge:6,peak:1,mirror:25,ash:4,bath:0}[id]
+   const lift={pass:2,garden:16,wind:25,forge:6,peak:1,mirror:25,ash:ashBackdropLift,bath:0}[id]
    if(id==='pass')drawPassPlate()
    else if(id==='bath')C.drawImage(img['wide-bath'],0,-lift)
    else{
@@ -6145,7 +6365,7 @@ function arenaEntrance(a){
    }
    return
  }
- const i=gates.indexOf(run.room),sealed=i===0&&!unlocked()
+ const i=gates.indexOf(run.room)
  const done=i===5?run.events.includes('ash'):i===4&&run.nessieDefeated
  const size=i===0?334:350
  oval(480,466,size*.49,13,'#1a0a2b77')
@@ -6153,18 +6373,8 @@ function arenaEntrance(a){
  C.imageSmoothingEnabled=true
  C.drawImage(img.gates,i%3*512,Math.floor(i/3)*512,512,512,480-size/2,480-size,size,size)
  C.restore()
- if(sealed){
-   for(let j=0;j<2;j++){
-     const x=419+j*122,open=run.won.includes(j)
-     oval(x,335,15,17,'#441229')
-     oval(x,335,13,15,'#ffc662')
-     oval(x,335,11,13,open?'#196359':'#961733')
-     C.save()
-     C.textAlign='center';C.fillStyle=open?'#cffff4':'#fff4b2'
-     C.font='bold 16px serif';C.fillText(open?'✓':'封',x,341)
-     C.restore()
-   }
- }else if(!done&&!soft){
+ if(i===0)drawPalaceLanterns(size)
+ if((i!==0||unlocked())&&!done&&!soft){
    for(let j=0;j<18;j++){
      const u=(j*.61+clock*.33)%1
      box(480+sin(j*4)*61,443-143*u,3,4,a.color)
@@ -6172,29 +6382,56 @@ function arenaEntrance(a){
    gleam(480,195,1)
  }
 }
+// Paint the lantern interiors in atlas coordinates over the illustrated torii.
+function drawPalaceLanterns(size){
+ const lit=palaceBossCount()
+ C.save()
+ C.translate(480-size/2,480-size)
+ C.scale(size/512,size/512)
+ for(const [i,x] of [77,435].entries()){
+   if(i<lit){
+     halo(x,253,58,'#ffaf57')
+     continue
+   }
+   C.save()
+   C.globalCompositeOperation='multiply'
+   const shade=C.createLinearGradient(0,228,0,277)
+   shade.addColorStop(0,'#a88591')
+   shade.addColorStop(.55,'#8c6379')
+   shade.addColorStop(1,'#65364f')
+   C.fillStyle=shade
+   C.beginPath()
+   C.moveTo(x-26,228);C.lineTo(x+26,228)
+   C.lineTo(x+25,257);C.quadraticCurveTo(x+24,272,x+16,276)
+   C.lineTo(x-16,276);C.quadraticCurveTo(x-25,272,x-26,255)
+   C.closePath();C.fill()
+   C.restore()
+ }
+ C.restore()
+}
 function scenery(){
  const a=areas[run.room]
  if(inPass())return drawPass()
  drawScenicProps()
  if(run.room==='bath')return
  arenaEntrance(a)
- if(run.room==='ash'&&!bridgeOpen()&&!isSoul())pathSign(480,225,controlHint('↑ 觸碰祭壇','觸碰祭壇'))
+ if(run.room==='ash'&&!bridgeOpen()&&!isSoul())pathSign(480,225,tapInteraction('觸碰祭壇'))
  if(run.room==='garden'){
    drawSpring()
    if(!isSoul()){
      drawVanity()
-     if(needsMirror())pathSign(mirrorX,212,controlHint('↑ 換裝鏡','換裝鏡'),'#ffb9ec')
+     if(needsMirror())pathSign(mirrorX,212,tapInteraction('換裝鏡'),'#ffb9ec')
    }
    if(complete())crystalArt()
  }
  if(run.room==='mirror'){
    drawFrostChest()
-   if(abs(p.x-summit)<95)pathSign(summit,276,controlHint('↓','沿繩下山'),'#83b8c7',18)
+   if(abs(p.x-summit)<95)pathSign(summit,276,'[down] 沿繩下山','#83b8c7',18)
    for(let i=0;i<5;i++)box(summit+sin(i*7)*15,445+i*7,4,4,'#ffe592')
  }
  if(run.room==='ash'&&bridgeOpen()){
    for(let i=0;i<14;i++)box(ashStair+sin(i*7)*31,460-(i*57+clock*35)%137,4,5,'#ffe486')
-   if(abs(p.x-ashStair)<100)pathSign(ashStair,293,controlHint('↑','傳送至赤燼橋'),'#ad81a4',18)
+   if(abs(p.x-ashStair)<100)pathSign(ashStair,293,tapInteraction('傳送至赤燼橋'),'#ad81a4',18)
  }
  for(const d of [-1,1]){
    const dest=areas[d<0?a.left:a.right],x=480+(margin+377)*d
@@ -6215,7 +6452,7 @@ function scenery(){
  }
 }
 function worldHud(){
- if(inPass()&&story>=0)drawRedReward()
+ if(inPass()&&story>=0)drawRedChestEffect()
  const a=areas[run.room]
  box(0,0,960,75,'#0d092398')
  label(heroName()+'  '+heroHP()+' / 100',25,33,21,'#ffe0f1','left')
@@ -6223,28 +6460,27 @@ function worldHud(){
  healthMeter(25,47,212,9,heroHP(),100,'#ff96be',internalDamage)
  if(internalDamage)label('內傷 '+internalDamage,25,70,14,internalDamageTint,'left')
  label((passages[run.room]?'隱藏地圖 · ':'')+a.name,480,46,29,a.color)
- label(inPass()?(p.fire?'✦ 狐火 × '+p.fire+controlHint('　R 可用','　可瞬斬'):controlHint('◇ R 需狐火','◇ 瞬斬需狐火')):run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+run.won.length+' / 2',930,45,23,'#eed3e3','right')
+ label(inPass()?(p.fire?'✦ 狐火 × '+p.fire+'　[r] 可瞬斬':'[r] 需狐火'):run.won.includes(2)?'主線已完成':unlocked()?'朧月宮已開啟':'封印  '+palaceBossCount()+' / 2',930,45,23,'#eed3e3','right')
  const [action,actionLabel]=door()??[]
- const detail=bathing?.leaving?'回到浴池邊':bathing?(bathing.wash!==null?controlHint('搓洗中 · 跳躍離池','搓洗中 · 點「離池」返回池邊'):bathing.healed?controlHint('↓ 搓洗 · 跳躍離池','點「搓洗」或「離池」'):controlHint('泡湯中 · ↓ 搓洗 · 跳躍離池','泡湯中 · 點「搓洗」或「離池」')):
-   action==='scenic'?tapInteraction(actionLabel):run.room==='ash'&&isSoul()?'僅璃花可觸碰祭壇':action==='descend'?controlHint('↓ 返回風竹渡','點「沿繩下山」返回風竹渡'):
+ const detail=bathing?.leaving?'回到浴池邊':bathing?(bathing.wash!==null?'搓洗中 · [jump] 離池':bathing.healed?'[down] 搓洗 · [jump] 離池':'泡湯中 · [down] 搓洗 · [jump] 離池'):
+   action==='descend'?'[down] 返回風竹渡':
+   action==='scenic'?tapInteraction(actionLabel):run.room==='ash'&&isSoul()?'僅璃花可觸碰祭壇':
    showingFrost()?'冰紋寶箱':action==='frost'?tapInteraction(actionLabel):
    run.room==='mirror'&&!marked('mirror')&&abs(p.x-frostChestX)<160?'冰紋寶箱上鎖中 · 擊敗雪怪後解鎖':
    run.room==='mirror'&&marked('mirror')&&!run.owned.includes(2)?'左側冰紋寶箱可領取霜月琉璃':
    run.room==='mirror'&&run.nessieDefeated?'雪怪已擊敗 · 離開再回來即可挑戰':
    run.prologue&&run.room==='forge'&&!run.won.includes(0)?'封印中 · 先挑戰風鶴':
-   run.room==='wind'&&abs(p.x-cliff)<=77?'':
+   run.room==='wind'&&abs(p.x-cliff)<=77?'[up] 攀繩':
    action==='path'?'繼續前進即可換區':
    a.boss!=null&&!canChallenge(a.boss)?(complete()?'已擊敗 · 離開再回來即可挑戰':'已平定 · 擊敗朧月妖狐後王門重開'):
-   action==='palace'&&!unlocked()?tapInteraction(actionLabel):
-   action==='spring'?tapInteraction(actionLabel):
-   action==='wardrobe'?controlHint('↑ 開啟換裝鏡','點「換裝鏡」'):
-   action==='fight'||action==='trial'||action==='palace'&&unlocked()&&canChallenge(2)?controlHint('單獨按 ↑ 進入挑戰','把搖桿往正上方推，進入挑戰'):
+   action?tapInteraction(actionLabel):
    run.room==='bath'?(p.x>820?'繼續前進即可返回櫻月庭':p.x>120&&p.x<730?'在浴池上方落下即可泡湯':'右側出口返回櫻月庭'):run.room==='garden'&&complete()?'':run.room==='garden'?(unlocked()?'中央鳥居通往朧月宮':'走到左右出口即可換區'):a.boss!=null?stages[a.boss].name:run.room==='mirror'?(p.x>140?'尼斯湖雪怪 · 獨立生命':'沿左側木台的繩索下山'):'殘火隨風而起'
  box(0,486,960,54,'#110a24da')
  box(24,511,146,3,'#89708e')
  box(24+(run.room==='bath'?p.x/960:(p.x+margin)/(2160+(inPass()?passExtra:0)))*146-4,508,8,9,a.color)
  label(t<noticeEnd?notice:guide()||(inPass()?'':detail),480,523,27,'#fae7f0')
- if(showingSpring())showSpring()
+ if(showingRedReward())showRedReward()
+ else if(showingSpring())showSpring()
  else if(showingFrost())showFrost()
  else if(story>=0&&!inPass())showAsh()
 }
@@ -6289,9 +6525,7 @@ function showBossTimes(body){
    boss.scope='row';boss.textContent=name;row.append(boss)
    for(const time of [record?.best,record?.kitten])row.insertCell().textContent=time?formatBattleTime(time,true):'—'
  }
- const note=document.createElement('p')
- note.textContent='抱著貓咪開戰才算帶貓，交戰途中可施放啾啾放下。'
- body.append(table,note)
+ body.append(table)
 }
 function equip(i){
  if(isSoul()||!run.owned.includes(i))return
@@ -6336,6 +6570,7 @@ function journal(tab='map'){
    document.activeElement?.blur()
  }
  menu.dataset.page=tab
+ setControlHint(menu.querySelector('.guide'),(['map','save','music','records'].includes(tab)?'[a] [d] 切頁　[up] [down] 選擇':'[a] [d] [up] [down] 選擇')+'　[jump] 確認　[q] 返回　[w] 音效')
  if(tab!=='music')score.leave()
  for(const el of menu.querySelectorAll('[data-tab]'))el.classList.toggle('selected',el.dataset.tab===tab)
  const body=$('#pages')
@@ -6356,9 +6591,10 @@ function journal(tab='map'){
      '<div class="cross">'+['wind','garden','forge','ash'].map(node).join('')+'</div>'+
      '<div class="hidden-path">'+branch+'</div></div>'
    const note=document.createElement('p')
-   note.textContent=inPass()?'沿祭火密徑斬開擋路的樹，擊碎狐面才能前往燼花社。':needsMirror()?'從燼花社往左過赤燼橋，到櫻月庭左側查看換裝鏡。':(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':controlHint('左右兩區經櫻月庭相連。走到出口即可換區，旗幟前單獨按 ↑ 進入。','走到出口即可換區。在旗幟前把搖桿正上推，即可進入挑戰。'))+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
-   if(run.room==='ash')note.textContent+='　右側出口通往狐鈴參道。'
-   if(run.pet&&!run.pet.held)note.textContent+='　'+petTypes[run.pet.kind].name+'在'+areas[run.pet.room].name+'。'
+   let hint=inPass()?'沿祭火密徑斬開擋路的樹，擊碎狐面才能前往燼花社。':needsMirror()?'從燼花社往左過赤燼橋，到櫻月庭左側查看換裝鏡。':(run.won.includes(2)?'主線完成。重新進入各地圖即可再次挑戰頭目。':unlocked()?'返回櫻月庭，由中央鳥居進入朧月宮。':'走到出口即可換區。旗幟前用 [up] 進入挑戰。')+(complete()?' 櫻月庭右側有靈魂水晶。':' 櫻月庭左側有換裝鏡。')
+   if(run.room==='ash')hint+='　右側出口通往狐鈴參道。'
+   if(run.pet&&!run.pet.held)hint+='　'+petTypes[run.pet.kind].name+'在'+areas[run.pet.room].name+'。'
+   setControlHint(note,hint)
    body.append(note)
  }else if(tab==='skins'){
    const painting=document.createElement('img')
@@ -6433,7 +6669,7 @@ function markChoice(el){
  menu.querySelector('.cursor')?.classList.remove('cursor')
  if(!el)return
  el.classList.add('cursor')
- if(el.dataset.hero){const who=souls.find(s=>s.id===el.dataset.hero);$('#soulNote').textContent=who?who.skills.map((v,i)=>controlHint('QWER'[i]+' '+v,v)).join('　'):'切回璃花 · 可使用換裝鏡'}
+ if(el.dataset.hero){const who=souls.find(s=>s.id===el.dataset.hero);setControlHint($('#soulNote'),who?who.skills.map((v,i)=>'['+'qwer'[i]+'] '+v).join('　'):'切回璃花 · 可使用換裝鏡')}
  if(el.dataset.skin!==undefined){
    const i=Number(el.dataset.skin),painting=menu.querySelector('.painting')
    updateWardrobePortrait(painting,i)
@@ -6478,11 +6714,11 @@ function bookInput(k){
  markChoice(options[(current+step+options.length)%options.length])
 }
 function welcome(){
+ updateFooter()
  if(lab){
    document.body.classList.add('moon-lab')
-   $('footer').textContent=controlHint('Q 普攻　·　W 格擋　·　E 啾啾　·　R 瞬斬　·　M 切版重開','點上方的切換按鈕，可重開另一版試戰。')
    $('aside small').textContent='璃花 · 朧月妖狐　／　獨立試戰'
-   screen('intro',labTitle(),enhanced()?'尾獸玉釋放前 180 ms 內讓飛吻命中，反噬 80 點。':controlHint('低位狐火 → 突進 → 尾獸玉　·　W 格擋，R 瞬斬，E 啾啾打斷','格擋低位狐火，用「瞬斬」應對突進，再點「啾啾」打斷尾獸玉。'),'開始試戰')
+   screen('intro',labTitle(),enhanced()?'尾獸玉釋放前 180 ms 內讓飛吻命中，反噬 80 點。':'[w] 格擋低位狐火　[r] 應對突進　[e] 打斷尾獸玉','開始試戰')
    return
  }
  titleRole()
@@ -6810,8 +7046,7 @@ function arriveSpring(){
  const first=!run.owned.includes(4)
  delete run.springRequired
  run.hp=100;run.internalDamage=0
- add(run.owned,4)
- run.skin=4
+ if(first)unlockOutfit(4)
  if(run.pet?.held){
    run.pet={kind:run.pet.kind,held:false,room:'bath',x:bathSpawn,wet:false}
  }
@@ -6840,6 +7075,7 @@ function startBath(healed=false){
 function poolJump(previousHeight){
  if(previousHeight<473-poolY||p.h>473-poolY||p.x<poolL||p.x>poolR)return false
  startBath()
+ putDownPet()
  snd(204,.22,84)
  return true
 }
@@ -6971,7 +7207,7 @@ const scenicProps={
  ],
  ash:[
    {id:'embers',x:2,y:356,action:'撥動炭火',message:'火星從炭盆中飛了起來',tone:180},
-   {id:'fox',x:1336,y:205,action:'向石狐行禮',message:'石狐眨了眨眼',tone:587}
+   {id:'fox',x:ashTutorialEntry,action:'向石狐行禮',message:'石狐的眼睛亮了',tone:587}
  ]
 }
 const scenicEffects=new Map()
@@ -7079,10 +7315,16 @@ function drawScenicProps(){
        C.globalAlpha=sin(PI*spark)*(active?1:.58)
        oval(x+sin(i*4+spark)*(5+spark*(active?53:12)),y-spark*(active?99:34),1.6,2.7,i%2?'#ffbd58':'#fff1af')
      }
-   }else if(id==='fox'&&active){
-     const wink=soft?.75:abs(sin(q*PI*3))
-     oval(x-3,y,2.8,.7+1.9*wink,'#ffe4a1')
-     for(let i=0;i<5;i++)oval(x+sin(i*3+q*5)*27,y-7-i*9-24*q,2,2,'#ffbc79')
+   }else if(id==='fox'&&scenicEffects.has(id)){
+     for(const [eyeX,paintY,scale,tilt] of [[1344,192,1,-.43],[1249,290,.7,.26]]){
+       C.save()
+       C.translate(eyeX,paintY-ashBackdropLift)
+       halo(0,0,14*scale,'#ff9c44')
+       C.rotate(tilt)
+       oval(0,0,2.8*scale,1.4*scale,'#ffcf72')
+       oval(0,0,1.6*scale,.8*scale,'#fff9d3')
+       C.restore()
+     }
    }
    C.restore()
    const hintY=run.room==='bath'?433:454
