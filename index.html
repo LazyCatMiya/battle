@@ -395,7 +395,7 @@ const boot=(()=>{
 <main inert>
 <header><strong>璃花　✦　朧月之戰</strong><button id=journal>地圖・存檔</button><button id=sound>音效 開</button><button id=pause>暫停</button><button id=showHints aria-haspopup=dialog>戰鬥提示</button></header>
 <section><canvas width=960 height=540></canvas><button hidden id=use></button><aside><small>璃花 · MOONFALL</small><h1>朧月之戰</h1><p>避開荊棘，尋找燼花社</p><div><button id=start>開始探索</button> <button id=restart hidden>返回探索</button></div><button id=listen>♫　聆聽主題曲</button></aside></section>
-<nav></nav><footer>↑ 互動　·　空白 跳躍／確認　·　M 地圖　·　V 音效　·　Q 普攻（三段連擊）　·　W 格擋　·　E 傾城　·　R 瞬斬　·　↑ 攀繩　·　↓ 或 S 蹲下、下爬</footer></main>
+<nav></nav><footer>↑ 互動　·　空白 跳躍／確認　·　M 地圖　·　V 音效　·　Q 普攻（三段連擊）　·　W 格擋　·　E 啾啾　·　R 瞬斬　·　↑ 攀繩　·　↓ 或 S 蹲下、下爬</footer></main>
 <div id=unsaved hidden>瀏覽器無法儲存進度</div>
 <dialog id=combatHints aria-label="戰鬥提示"><form method=dialog>
 <label>敵人讀條<input type=checkbox name=bars></label>
@@ -417,7 +417,7 @@ const controlHint=(keyboard,touch)=>touchControls.matches?touch:keyboard
 const tapInteraction=(action)=>controlHint('↑ '+action,'點「'+action+'」')
 const skipHint=()=>controlHint('跳躍略過','點「略過」')
 function updateCharmHintInput(){
- $('#charmHintInput').textContent=controlHint('按 E','點「傾城」')
+ $('#charmHintInput').textContent=controlHint('按 E','點「啾啾」')
 }
 // Keep a 960x540 world while sampling sprites directly at display resolution.
 // Whole 16:9 increments avoid stretching. Bound the backing store on 3x phones.
@@ -435,8 +435,8 @@ let mode='intro',p,b,t,shots,fx,held,cd,shake,muted=false,ac,clock=0
 const stages=[
  {id:'crane',name:'風鶴',art:'crane-stage',hp:760,w:252,feet:[608,603,538,550],color:'#73f4dc',moves:['wall','fire','cyclone','high','crosswind','dash','wall','high','cyclone','dash'],hint:'跳低刃、蹲高刃，瞬斬穿牆、紅帶鎖定後移開',rage:'風勢加速',damage:12},
  {id:'ember',name:'赤翼魔將',art:'ember-stage',hp:1080,w:318,feet:[559,559,505,523],color:'#ffb453',moves:['blade','rush','quake','spin','cleave','rush','rain','spin'],hint:'橫移躲落劍，跳過突襲與裂地',rage:'熔岩爆發',damage:18},
- {id:'fox',name:'朧月妖狐',art:'boss',hp:1400,w:316,feet:[557,557,564,564],color:'#bb93ff',moves:['fire','moon','maiden','high','rain','dash','moon','maiden','high','rain'],hint:'尾獸玉蓄力時，用傾城打斷，或等它靠近時跳過去',rage:'妖力覺醒',damage:16},
- {id:'nessie',name:'尼斯湖雪怪',hp:1260,color:'#69efef',moves:['roll','bite','flurry','winter'],hint:'跳過雪球，離開冰圈或用傾城打斷蓄力',rage:'冰湖狂暴',damage:14}
+ {id:'fox',name:'朧月妖狐',art:'boss',hp:1400,w:316,feet:[557,557,564,564],color:'#bb93ff',moves:['fire','moon','maiden','high','rain','dash','moon','maiden','high','rain'],hint:'尾獸玉蓄力時，用啾啾打斷，或等它靠近時跳過去',rage:'妖力覺醒',damage:16},
+ {id:'nessie',name:'尼斯湖雪怪',hp:1260,color:'#69efef',moves:['roll','bite','flurry','winter'],hint:'跳過雪球，離開冰圈或用啾啾打斷蓄力',rage:'冰湖狂暴',damage:14}
 ]
 let level=0,stage,retry=false,loss=null,cheer=null
 let battleElapsed=0,battleWithKitten=false
@@ -848,7 +848,7 @@ $('#restart').onclick=()=>{
 }
 $('#start').onclick=start;$('#pause').onclick=pause;$('#sound').onclick=()=>{muted=!muted;if(muted)stopLabSounds();$('#sound').textContent='音效 '+(muted?'關':'開');if($('#bookSound'))$('#bookSound').textContent=$('#sound').textContent;snd(760)}
 const axis=()=>Number(keys.has('d'))-Number(keys.has('a'))
-const petJumpHint=()=>controlHint('按 E 施放傾城放下小貓，再跳躍','點「傾城」放下小貓，再跳躍')
+const petJumpHint=()=>controlHint('按 E 施放啾啾放下小貓，再跳躍','點「啾啾」放下小貓，再跳躍')
 function jump(){
  if(holding()){notifyWorld(petJumpHint());return}
  if(p.down||airCombo()||p.charm>t)return
@@ -983,7 +983,7 @@ directions.onlostpointercapture=directions.onpointercancel=directions.onpointeru
  if(e.pointerId===stickId&&e.target===directions)centerStick()
 }
 directions.oncontextmenu=e=>e.preventDefault()
-const rihuaSkills=['普攻','格擋','傾城','瞬斬']
+const rihuaSkills=['普攻','格擋','啾啾','瞬斬']
 for(let [k,label,name,c] of [['a','◀','左'],['d','▶','右'],['q','Q',rihuaSkills[0],'#86eaff'],['w','W',rihuaSkills[1],'#cc96ff'],['e','E',rihuaSkills[2]],['r','R',rihuaSkills[3],'#ffcf70'],['up','↑','攀繩'],['down','↓','蹲下'],[' ','空白','跳躍']]){
  const key=k===' '?'jump':k,arrow=!icons[key]
  const el=document.createElement('button')
@@ -2572,7 +2572,7 @@ function charmBoss(){
    markBossInterrupt()
    b.move=''
  }
- b.lured=true;text('傾城',b.x,221,colors.e)
+ b.lured=true;text('啾啾',b.x,221,colors.e)
 }
 // Queue the charge after the current move. The landing point locks at takeoff.
 function lureStep(){
@@ -4036,7 +4036,7 @@ function drawBossWindup(){
 }
 function drawCastMeter(x,y,progress,red,prompt,duration){
  const color=red?'#ff4257':'#40ffda',w=124
- if(prompt?.now)pathSign(x,y-17,controlHint('E 傾城','點「傾城」'),'#d89dbd',17)
+ if(prompt?.now)pathSign(x,y-17,controlHint('E 啾啾','點「啾啾」'),'#d89dbd',17)
  if(!hints.bars&&!(inPass()&&hints.assist))return
  C.save();C.translate(x-w/2,Math.round(y))
  C.beginPath();C.roundRect(0,-4,w,8,4)
@@ -4371,7 +4371,7 @@ function draw(){
    foxHud()
    if(holding()||battlePetTarget()){
      const action=holding()?'放下':'抱回'
-     label(controlHint('E 傾城','點「傾城」')+action+petTypes[run.pet.kind].name,480,520,19,'#ffdbed')
+     label(controlHint('E 啾啾','點「啾啾」')+action+petTypes[run.pet.kind].name,480,520,19,'#ffdbed')
    }
  }
  if(cheer)drawCheer()
@@ -5598,7 +5598,7 @@ function passHint(){
  if(!marked('lure')){
    if(p.x<keeperX-275)return '遠處傳來鈴聲……'
    if(!hints.assist&&(passClock.misses||passClock.cycles)&&(passClock.go-t<.2||passClock.go-t>1))return '抓不準？右上角「戰鬥提示」可開啟飛吻時機'
-   return (hints.assist?controlHint('提示亮起時施放傾城（E）','提示亮起時點「傾城」'):controlHint('E 傾城','點「傾城」'))+'　♥　在小貓喵出聲前一刻親到牠！'
+   return (hints.assist?controlHint('提示亮起時施放啾啾（E）','提示亮起時點「啾啾」'):controlHint('E 啾啾','點「啾啾」'))+'　♥　在小貓喵出聲前一刻親到牠！'
  }
  if(marked('upper')&&p.x>2380){
    if(marked('shattered'))return p.x>altarX?'‹　燼花社傳點':'燼花社傳點　›'
@@ -5614,9 +5614,9 @@ function passHint(){
  return passClock.misses>=2?'璃花「等楓葉刃靠近再格擋。」':controlHint('W 完美格擋楓葉刃　→　狐火解鎖 R','點「格擋」反彈楓葉刃，取得狐火')
 }
 function guide(){
- if(hugging())return '♥　再次施放傾城可放下'+petTypes[run.pet.kind].name
- if(petHere()&&run.pet.fainted&&abs(p.x-run.pet.x)<220)return petTypes[run.pet.kind].name+controlHint('暈倒了　·　E 傾城喚醒','暈倒了　·　點「傾城」喚醒')
- if(petNear())return controlHint('E 傾城抱回','點「傾城」抱回')+petTypes[run.pet.kind].name
+ if(hugging())return '♥　再次施放啾啾可放下'+petTypes[run.pet.kind].name
+ if(petHere()&&run.pet.fainted&&abs(p.x-run.pet.x)<220)return petTypes[run.pet.kind].name+controlHint('暈倒了　·　E 啾啾喚醒','暈倒了　·　點「啾啾」喚醒')
+ if(petNear())return controlHint('E 啾啾抱回','點「啾啾」抱回')+petTypes[run.pet.kind].name
  if(inPass())return passHint()
  if(run.room==='ash'){
    if(story>=0)return ''
@@ -6290,7 +6290,7 @@ function showBossTimes(body){
    for(const time of [record?.best,record?.kitten])row.insertCell().textContent=time?formatBattleTime(time,true):'—'
  }
  const note=document.createElement('p')
- note.textContent='抱著貓咪開戰才算帶貓，交戰途中可施放傾城放下。'
+ note.textContent='抱著貓咪開戰才算帶貓，交戰途中可施放啾啾放下。'
  body.append(table,note)
 }
 function equip(i){
@@ -6480,9 +6480,9 @@ function bookInput(k){
 function welcome(){
  if(lab){
    document.body.classList.add('moon-lab')
-   $('footer').textContent=controlHint('Q 普攻　·　W 格擋　·　E 傾城　·　R 瞬斬　·　M 切版重開','點上方的切換按鈕，可重開另一版試戰。')
+   $('footer').textContent=controlHint('Q 普攻　·　W 格擋　·　E 啾啾　·　R 瞬斬　·　M 切版重開','點上方的切換按鈕，可重開另一版試戰。')
    $('aside small').textContent='璃花 · 朧月妖狐　／　獨立試戰'
-   screen('intro',labTitle(),enhanced()?'尾獸玉釋放前 180 ms 內讓飛吻命中，反噬 80 點。':controlHint('低位狐火 → 突進 → 尾獸玉　·　W 格擋，R 瞬斬，E 傾城打斷','格擋低位狐火，用「瞬斬」應對突進，再點「傾城」打斷尾獸玉。'),'開始試戰')
+   screen('intro',labTitle(),enhanced()?'尾獸玉釋放前 180 ms 內讓飛吻命中，反噬 80 點。':controlHint('低位狐火 → 突進 → 尾獸玉　·　W 格擋，R 瞬斬，E 啾啾打斷','格擋低位狐火，用「瞬斬」應對突進，再點「啾啾」打斷尾獸玉。'),'開始試戰')
    return
  }
  titleRole()
