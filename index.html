@@ -299,12 +299,12 @@ aside:not(.cover) #listen{display:none}
 </div>
 <script>
 // Classic script packs keep file:// play working and leave the original media bytes intact.
-const img={},soundtrack={}
+const img={},soundtrack={},bossMotionArt=[],bossAuxArt={}
 const boot=(()=>{
  const panel=document.querySelector('#splash'),bar=panel.querySelector('progress')
  const [label,percent]=panel.querySelectorAll('span')
  const entryPacks=["entry", "entry-2", "entry-3", "pet-motion"]
- const packs=[...entryPacks,...["world", "combat", "combat-2", "combat-3", "combat-4", "combat-5", "combat-6", "combat-7", "wardrobe", "souls", "souls-2"]]
+ const packs=[...entryPacks,...["world", "combat", "combat-2", "combat-3", "combat-4", "combat-5", "boss-ember", "boss-fox", "boss-lake", "combat-6", "combat-7", "boss-counter-crane", "boss-counter-ember", "boss-counter-lake", "wardrobe", "souls", "souls-2"]]
  const registered=new Map(),requests=new Map()
  let decoded=0,expected=37,full,complete=false,failed=false
  function update(){
@@ -2233,18 +2233,10 @@ function drawReversalBoss(){
  const i=soft?(ember?(age<charmBeat.burst?1:2):(age<charmBeat.burst?3:6))
    :ember?(age<.14?0:age<charmBeat.burst?1:age<.47?2:3)
    :(age<.07?0:age<.15?1:age<.23?2:age<charmBeat.burst?3:age<.4?4:age<.46?5:age<.53?6:7)
- const sheet=img[ember?'reverse-ember':lake?'reverse-lake':'reverse-moon']
- const col=i%4,band=ember?row:Math.floor(i/4)
- const edges=ember?[0,316,628,943,1254]:[0,444,891,1334,1774]
- const top=ember?[0,319,624,934][band]:band*444
- const foot=ember?[300,602,907,1220][band]:lake?[408,849][band]:[420,856][band]
- const scale=ember?1.04:lake?.66:.64
- const h=foot-top,w=edges[col+1]-edges[col]
- C.save();C.translate(Math.round(c.bx),473);C.scale(-c.side,1)
- C.imageSmoothingEnabled=true
- if(!soft&&age>=charmBeat.burst&&age<.385)C.filter='brightness(1.38)'
- C.drawImage(sheet,edges[col],top,w,h+7,-Math.round(w*scale/2),-Math.round(h*scale),Math.round(w*scale),Math.round((h+7)*scale))
- C.restore()
+ const flare=!soft&&age>=charmBeat.burst&&age<.385?(ember?'brightness(1.14)':'brightness(1.38)'):null
+ if(!ember&&!lake)return drawFoxCounterCel('reverse-moon',i,Math.round(c.bx),-c.side,flare)
+ const key=ember?'reverse-ember':'reverse-lake'
+ drawPackedBossCel(key,bossAuxArt[key][ember?row*4+i:i],c.bx,473,-c.side,flare)
 }
 function reverseEnergy(c,q,v,age){
  const {x,y,bx,move,style,targets,side}=c
@@ -2421,9 +2413,13 @@ function charmFoxPose(c,age){
 function drawCharmFox(){
  const c=reversal.charm,age=charmAge()
  const {i,bx}=charmFoxPose(c,age)
- C.save();C.translate(bx,473);C.scale(-c.side,1);C.imageSmoothingEnabled=true
- if(!soft&&i===3)C.filter='brightness(1.46) saturate(.68)'
- C.drawImage(img['charm-fox'],444*(i%4),i<4?0:445,442,420,-149,-261,296,281)
+ drawFoxCounterCel('charm-fox',i,bx,-c.side,!soft&&i===3?'brightness(1.46) saturate(.68)':null)
+}
+function drawFoxCounterCel(key,frame,x,dir,flare){
+ const sheet=img[key],w=sheet.naturalWidth/4,h=sheet.naturalHeight/2
+ C.save();C.translate(x,473);C.scale(dir,1)
+ if(flare)C.filter=flare
+ C.drawImage(sheet,frame%4*w,Math.floor(frame/4)*h,w,h,-w/2,16-h,w,h)
  C.restore()
 }
 // Store positions on the actual homing path, including the release point in midair.
@@ -2908,7 +2904,6 @@ function drawBlade(){
  C.beginPath();C.rect(0,79,960,430);C.clip()
  C.globalAlpha=clamp((.68-age)/.28,0,1)
  if(u>0){
-   C.shadowBlur=soft?0:20;C.shadowColor='#ff791c'
    for(let j=-2;j<=2;j++)box(x+j*13,80,5,Math.max(0,tip-103),'#ffda6a55')
    C.drawImage(img.sword,x-64,tip-384,128,384)
  }
@@ -3064,24 +3059,21 @@ function spinStep(age){
 }
 function spinArt(age){
  const turn=age%.44,angle=turn/.44*2*PI
+ const phase=turn<.10?6:turn<.18?7:turn<.26?8:turn<.33?3:turn<.39?4:5
  const spin=bossPaint[1]
  if(!soft)bossSparks(b.x,465,turn/.44,136,spin.edge,spin.light,8)
  C.save();C.translate(b.x,355);C.scale(-b.side,1)
- for(let front of [false,true]){
-   if(front)drawBossSkill(1,'spin',turn<.23,0,118,1)
-   C.save()
-   C.beginPath();C.rect(-200,front?0:-64,400,64);C.clip()
-   for(let j=0;j<3;j++){
-     C.beginPath();C.ellipse(0,0,177-j*8,35-j*5,0,angle-1.55+j*.52,angle+PI)
-     C.lineWidth=12-j*3;C.strokeStyle=['#ff4b1490','#ff9629ce','#fff6af'][j];C.stroke()
-   }
-   C.restore()
+ for(let j=0;j<3;j++){
+   C.beginPath();C.ellipse(0,0,177-j*8,35-j*5,0,angle-1.55+j*.52,angle+PI)
+   C.lineWidth=8-j*2.5;C.strokeStyle=['#ff4b148c','#ff9629d9','#fff6af'][j];C.stroke()
  }
+ drawBossSkillFrame(1,'spin',turn<.23?2:1,0,118,1,phase)
  C.restore()
 }
-function transformFox(){
- b.shiftArt=t
- burst(b.x,356,'#cc89ff',38);burst(b.x,419,'#6ffaff',25);snd(355,.32,910)
+const foxShiftSwap=.08
+function transformFox(toMaiden=false){
+ b.shiftArt=t;b.shiftToMaiden=toMaiden
+ snd(355,.32,910)
 }
 function maidenDashEnd(aim,side){
  const end=clamp(aim+side*102,98,862)
@@ -3146,36 +3138,47 @@ function spiritStep(s,dt){
 }
 function maidenArt(age){
  const {dashRelease,kissStart,kissRelease,flamesStart,flamesRelease}=maidenTiming
- let move='dash',frame=0,y=473,release=-Infinity
+ let move='dash',frame=-1,phase=0,y=473,release=-Infinity
  if(age>=0&&age<3){
    const beat=Math.floor(age),u=age-beat
    release=beat+dashRelease
    frame=attackCel(u,0,dashRelease,.89)
-   if(u>=dashRelease&&u<.8&&!soft){
-     C.save()
-     for(let i=3;i>0;i--){
-       C.globalAlpha=.36/i
-       drawBossSkill(4,'dash',true,b.x-b.side*i*27,y,-b.side)
-     }
-     C.restore()
-   }
+   phase=bossMotionPhase(u,0,dashRelease,.89)
+   if(u>=dashRelease&&u<.8&&!soft)drawBossDashWake(u-dashRelease,'#efd4ff','#a96af0')
  }else if(age>=3&&age<kissStart){
    move='retreat';frame=attackCel(age,3,3.14,kissStart)
+   phase=bossMotionPhase(age,3,3.14,kissStart)
    if(!soft)y-=44*sin(PI*(age-3)/(kissStart-3))
  }else if(age>=kissStart&&age<flamesStart){
    move='kiss';release=b.kissAt==null?kissRelease:b.kissAt-b.go
    frame=attackCel(age,kissStart,release,flamesStart)
+   phase=bossMotionPhase(age,kissStart,release,flamesStart)
  }else if(age>=flamesStart){
    move='flames';release=b.flamesAt==null?flamesRelease:b.flamesAt-b.go
    frame=attackCel(age,flamesStart,release,5.76)
-   if(shots.some(s=>s.cyan&&s.age>=s.delay&&s.age-s.delay<.12))frame=2
+   phase=bossMotionPhase(age,flamesStart,release,5.76)
+   if(shots.some(s=>s.cyan&&s.age>=s.delay&&s.age-s.delay<.12)){frame=2;phase=6}
  }
  if(frame<0)drawBossSkill(4,'rest',false,b.x,y,-b.side)
- else drawBossSkillFrame(4,move,frame,b.x,y,-b.side)
+ else drawBossSkillFrame(4,move,frame,b.x,y,-b.side,phase)
  if(move==='kiss'||move==='flames'){
    const sy=move==='kiss'?338:320
    bossReleaseAccent(b.x+b.side*49,sy,b.side,age-release,'#e6a5ff','#ffe8fa')
  }
+}
+function drawBossDashWake(age,light,edge){
+ const travel=b.x-b.from,d=sign(travel),length=Math.min(abs(travel)*.68,104)
+ if(length<8)return
+ C.save();C.translate(b.x-d*49,442);C.scale(d,1)
+ C.globalAlpha=.7*(1-unit(age/.33))
+ for(let i=0;i<3;i++){
+   const y=i*9,l=length*(1-i*.19)
+   C.beginPath();C.moveTo(-l,y+4)
+   C.quadraticCurveTo(-l*.45,y+3,0,y-3)
+   C.quadraticCurveTo(-l*.44,y+8,-l,y+4)
+   C.fillStyle=i===0?light:edge;C.fill()
+ }
+ C.restore()
 }
 function advanceRush(age){
  const u=Math.min(1,age/b.travel)
@@ -3190,7 +3193,7 @@ function advanceRush(age){
    const ahead=(p.x-b.x)*b.side
    if(ahead>=-bossSweep.rush.slashBack&&ahead<=bossSweep.rush.slashAhead&&p.h<bossSweep.rush.slashHeight)contact(22,1)
    burst(b.x+b.side*136,407,'#ffc447',24)
-   shake=Math.max(shake,5);snd(330,.18,62)
+   snd(330,.18,62)
  }
 }
 function rushPath(){
@@ -3200,9 +3203,13 @@ function rushPath(){
  const stop=(b.to-b.from)*d
  C.globalAlpha=clamp(1-(age-b.travel)/.16,0,1)
  const x=(b.x-b.from)*d
- for(let i=0;i<14;i++){
-   const w=Math.min(x,80+(i*37)%172)
-   box(x-w,465-i*8,w,3+i%4,i%3?'#ff50129e':'#ffe988d0')
+ for(let i=0;i<5;i++){
+   const w=Math.min(x,60+i*25),y=465-i*10
+   if(w<=0)continue
+   C.beginPath();C.moveTo(x-w,y+3)
+   C.quadraticCurveTo(x-w*.42,y+1,x,y-5)
+   C.quadraticCurveTo(x-w*.35,y+5,x-w,y+3)
+   C.fillStyle=i%2?'#ff7837':'#ffd87e';C.fill()
  }
  if(age>=b.travel){
    for(let i=-10;i<=10;i++){
@@ -3296,7 +3303,7 @@ function simulate(dt){
  if(b.move==='wall'){b.go=t+.56;b.wallX=clamp(b.x+b.side*135,24,936)}
  if(b.move==='blade'){b.go=t+(b.phase===1?1.34:1.05);snd(290,.45,550)}
  }
- if(b.move==='maiden'&&!b.changed&&t>=b.go-.63){b.changed=true;transformFox()}
+ if(b.move==='maiden'&&!b.changed&&t>=b.go-.63){b.changed=true;transformFox(true)}
  if(canCounter(b.move)&&!b.fired)interceptRed(dt)
  if(b.move==='crosswind')stepCrosswind()
  if(b.move==='moon'&&!b.whistle&&t>b.go-.43){snd(245,.38,625);b.whistle=true}
@@ -3789,19 +3796,9 @@ function crosswindFrame(){
  if(age<0)return age<-.075?4:5
  return age<.095?6:age<.21?7:age<.32?8:age<crosswind.sheathe?9:age<.62?10:11
 }
-// Each cel has its own planted-foot origin, including the extended blade.
-const crosswindRows=[
- [0,297,[0,317,641,960,1254]],[301,598,[0,350,621,942,1254]],
- [620,902,[0,329,623,940,1254]],[925,1211,[0,306,581,924,1254]]
-]
-const windFeet=[163,468,782,1108,201,467,788,1115,178,467,779,1118,174,463,757,1092]
 function drawCrosswindCel(f,dir){
- const [top,sole,edges]=crosswindRows[f>>2],l=edges[f%4],w=edges[f%4+1]-l,h=sole-top+3,k=.84
- C.save();C.translate(Math.round(b.x),473);C.scale(dir,1)
- C.imageSmoothingEnabled=true
- if(f===14&&!soft)C.filter='brightness(1.38)'
- C.drawImage(img['crane-crosswind'],l,top,w,h,Math.round((l-windFeet[f])*k),-Math.round((sole-top)*k),Math.round(w*k),Math.round(h*k))
- C.restore()
+ const key='crane-crosswind'
+ drawPackedBossCel(key,bossAuxArt[key][f],b.x,473,dir,f===14&&!soft?'brightness(1.38)':null)
 }
 function windFeathers(x,y,r,phase){
  if(soft)return
@@ -3934,6 +3931,7 @@ const bossSkillPairs=[
  {dash:0,kiss:1,flames:2,retreat:3,rest:4}
 ]
 const bossSkillSheets=['skill-crane','skill-ember','skill-fox','skill-lake','skill-maiden']
+const pixelBossCels=new Set(['skill-ember','skill-lake','reaction-ember','reaction-lake','reverse-ember','reverse-lake'])
 const bossSettle={
  fire:.34,high:.34,wall:.34,dash:.53,cyclone:.43,crosswind:.81,blade:.65,quake:.34,
  cleave:.34,rain:.34,moon:1.01,maiden:.29,lure:.42,roll:.64,bite:.42,flurry:.91,winter:.55
@@ -3949,6 +3947,18 @@ function attackCel(time,start,release,recover){
  const tail=Math.min(.22,(recover-release)*.46)
  if(!soft&&time>=recover-tail)return time<recover-tail*.49?6:7
  return 3
+}
+// The anticipation holds long enough to read. Only the short swing bridges
+// that silhouette to the release cel, which lands on the simulation clock.
+function bossMotionPhase(time,start,release,recover){
+ if(time<release){
+   const lead=Math.min(.24,Math.max(0,release-start)*.54)
+   if(lead&&time<start+lead)return Math.floor(unit((time-start)/lead)*3)
+   const swing=Math.min(.105,Math.max(0,release-start)*.26)
+   return swing&&time>=release-swing?3+Math.min(2,Math.floor(unit((time-release+swing)/swing)*3)):3
+ }
+ const settle=Math.min(.25,Math.max(0,recover-release)*.66)
+ return settle&&time>=recover-settle?6+Math.min(3,Math.floor(unit((time-recover+settle)/settle)*4)):6
 }
 function bossAttackArt(){
  const m=b.move
@@ -3976,65 +3986,65 @@ function bossAttackArt(){
    release=b.lift+hit;start=release-.18;recover=release+.16
    lift=soft?0:153*sin(PI/2*unit((a-.09)/.36))*(1-unit((a-.98)/.34)**2)
  }
- let frame=attackCel(t,start,release,recover)
- if(m==='crosswind'&&frame>=0&&crosswindFrame()===11)frame=7
- if(m==='cyclone'&&airCombo()&&frame<0)frame=t<start?1:3
+ let frame=attackCel(t,start,release,recover),phase=bossMotionPhase(t,start,release,recover)
+ if(m==='crosswind'&&frame>=0&&crosswindFrame()===11){frame=7;phase=9}
+ if(m==='cyclone'&&airCombo()&&frame<0){frame=t<start?1:3;phase=t<start?3:8}
  if(m==='flurry'&&b.beat<3&&b.flurryAt!=null){
-   if(t>=release+.25)frame=1
+   if(t>=release+.25){frame=1;phase=3}
    else if(frame>=6)frame=3
  }
- return frame<0?null:{frame,age:t-release,lift}
+ return frame<0?null:{frame,phase,age:t-release,lift}
 }
 const bossSkillReleased=frame=>frame===2||frame===3||frame===6
-const bossSkillLean=[.016,.033,-.021,-.012,0,.008,-.005,0]
-function drawBossSkillFrame(form,move,frame,x,y,dir){
+function drawBossSkillFrame(form,move,frame,x,y,dir,phase){
+ if(!soft){
+   const pair=bossSkillPairs[form][move]
+   return drawBossSkillCel(form,bossMotionArt[form].tracks[pair][phase],x,y,dir)
+ }
  const pose=frame===4||frame===7?'rest':move
- drawBossSkill(form,pose,bossSkillReleased(frame),x,y,dir,bossSkillLean[frame])
+ drawBossSkill(form,pose,bossSkillReleased(frame),x,y,dir)
 }
-function drawBossSkill(form,move,released,x,y,dir,lean=0){
- const sheet=img[bossSkillSheets[form]],pair=bossSkillPairs[form][move]
- const w=sheet.naturalWidth/4,h=sheet.naturalHeight/4
- const col=pair%2*2+Number(released),row=Math.floor(pair/2)
+function drawBossSkill(form,move,released,x,y,dir){
+ const cel=move==='stun'?bossMotionArt[form].stun:bossSkillPairs[form][move]*2+Number(released)
+ drawBossSkillCel(form,cel,x,y,dir)
+}
+function drawBossSkillCel(form,cel,x,y,dir){
+ drawPackedBossCel(bossSkillSheets[form],bossMotionArt[form].rects[cel],x,y,dir)
+}
+function drawPackedBossCel(key,rect,x,y,dir,flare){
+ const [sx,sy,w,h,density,dx,dy]=rect
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(dir,1)
- if(!soft&&lean)C.rotate(lean)
- // Each cel is registered to the actor pivot and planted baseline in its atlas.
- C.drawImage(sheet,col*w,row*h,w,h,-w/2,16-h,w,h)
+ // Packed cels use the same 448 × 336 logical frame and planted pivot.
+ C.imageSmoothingEnabled=!pixelBossCels.has(key);C.imageSmoothingQuality='high'
+ if(flare)C.filter=flare
+ C.drawImage(img[key],sx,sy,w,h,dx/density-224,dy/density-320,w/density,h/density)
  C.restore()
 }
-function drawBossPose(pose,size,dir){
+function drawBossPose(dir){
  const art=bossAttackArt()
  if(!art){
+   if(b.stun>t)return drawBossSkill(level,'stun',false,b.x,473,dir)
    const settle=t-b.spinSettle
    if(!soft&&!b.move&&b.stun<=t&&settle>=0&&settle<.2){
-     drawBossSkill(1,'spin',settle<.125,b.x,473,-b.side)
+     drawBossSkillFrame(1,'spin',settle<.125?3:7,b.x,473,-b.side,6+Math.min(3,Math.floor(settle/.05)))
      return
    }
-   if(b.move&&bossSkillPairs[level][b.move]!==undefined&&b.stun<=t)pose=0
-   if(pose===0)return drawBossSkill(level,'rest',false,b.x,473,dir)
-   const feet=473+size*((level===2?.885:.914)-stage.feet[pose]/627)
-   sprite(stage.art,pose,2,b.x,feet,size,dir)
-   return
+   return drawBossSkill(level,'rest',false,b.x,473,dir)
  }
  const m=b.move,age=t-b.go
- if(m==='dash'&&age>=0&&!soft){
-   C.save()
-   const distance=b.x-b.from
-   for(let i=3;i>=1;i--){
-     const dx=sign(distance)*Math.min(abs(distance),i*27)
-     if(abs(dx)<5)continue
-     C.globalAlpha=.2/i
-     drawBossSkill(level,m,true,b.x-dx,473,dir)
-   }
-   C.restore()
+ if(m==='dash'&&age>=0&&age<.33&&!soft){
+   const {edge,light}=bossPaint[level]
+   drawBossDashWake(age,light,edge)
  }
- const frame=m==='rush'&&age>=0&&art.age<0?2:art.frame
- drawBossSkillFrame(level,m,frame,b.x,473-art.lift,dir)
+ const rushing=m==='rush'&&age>=0&&art.age<0
+ const phase=rushing?(age<b.travel*.4?5:6):art.phase
  if(['fire','high','wall','rush','cyclone'].includes(m)){
    const {edge,light}=bossPaint[level]
    const x=m==='wall'?b.wallX:m==='rush'?b.x+b.side*122:b.x+b.side*53
    const y=m==='high'?329:m==='rush'?408:m==='cyclone'?410-art.lift:445
    bossReleaseAccent(x,y,b.side,art.age,edge,light)
  }
+ drawBossSkillFrame(level,m,rushing?2:art.frame,b.x,473-art.lift,dir,phase)
 }
 function bossReleaseAccent(x,y,dir,age,tint,light){
  if(age<0||age>=.2)return
@@ -4103,13 +4113,16 @@ function drawBossReaction(state){
    frame=age<.09?0:age<.19?1:age<r.duration-.16?2:3
  }else frame=age<.06?0:age<.12?1:age<.18?2:3
  const lift=kind==='interrupt'||kind==='defeat'?r.lift*(1-unit(age/.25)):r.lift
- const sheet=img[bossReactionAtlases[form]]
- const w=sheet.naturalWidth/4,h=sheet.naturalHeight/3
- C.save()
- C.translate(Math.round(b.x)+labRecoil(false),Math.round(473-lift));C.scale(r.dir,1)
- if(!soft&&frame===0&&age<.035)C.filter='brightness(1.16)'
- C.drawImage(sheet,frame*w,row*h,w,h,-w/2,12-h,w,h)
- C.restore()
+ const key=bossReactionAtlases[form],flare=!soft&&frame===0&&age<.035?'brightness(1.16)':null
+ const x=Math.round(b.x)+labRecoil(false),y=473-lift
+ if(bossAuxArt[key])drawPackedBossCel(key,bossAuxArt[key][row*4+frame],x,y,r.dir,flare)
+ else{
+   const sheet=img[key],w=sheet.naturalWidth/4,h=sheet.naturalHeight/3
+   C.save();C.translate(x,Math.round(y));C.scale(r.dir,1)
+   if(flare)C.filter=flare
+   C.drawImage(sheet,frame*w,row*h,w,h,-w/2,12-h,w,h)
+   C.restore()
+ }
  if(kind==='defeat'&&age>=.51){
    const f=(age-.51)/.32
    bossRing(b.x,470,26+f*65,6+f*9,stage.color,.55*(1-f))
@@ -4147,14 +4160,14 @@ function drawBossImpact(){
 function drawFoxShift(){
  const q=(t-b.shiftArt)/.55
  if(!Number.isFinite(q)||q<0||q>=1)return
- const x=b.x,y=373
+ const x=b.x,y=359
  bossRing(x,463,20+q*105,10+q*9,'#ffc4f9',1-q)
+ if(soft)return
  C.save();C.globalAlpha=1-q
- halo(x,y,56+q*55,'#b375ff')
- if(soft){C.restore();return}
  for(let i=0;i<12;i++){
-   const a=i*PI/6+q*.8,r=31+q*77
-   petal(x+cos(a)*r,y+sin(a)*r*.83,9,a,'#f7b5f4')
+   const a=i*PI/6+q*.8,r=93+q*74
+   const px=x+cos(a)*r,py=y+sin(a)*r*.88
+   petal(px,py,12-5*q,a+PI*.5,i%3===0?'#82efff':'#e4a0f7')
  }
  C.restore()
 }
@@ -4345,6 +4358,8 @@ function draw(){
  if(!loss&&!cheer&&b.wall&&t<b.wall.end)drawWall(b.wall.x,false)
  if(b.move==='moon'&&!b.fired)moonWarning()
  const reaction=activeBossReaction()
+ const shiftAge=t-b.shiftArt
+ const shiftSource=level===2&&shiftAge>=0&&shiftAge<foxShiftSwap?(b.shiftToMaiden?2:4):null
  if(trial&&b.hp)drawLakeBoss(reaction)
  let left=b.x>p.x,pre=!trial&&b.move&&t<b.go,dir=left?1:-1
  if(!trial&&b.move)drawBossField(pre,unit((t-b.begin)/(b.go-b.begin)))
@@ -4354,23 +4369,25 @@ function draw(){
    oval(b.x,475,[86,116,110,89,59][reaction.r.form],14,'#130c32a0')
    drawBossReaction(reaction)
  }else if(!trial&&b.hp){
- oval(b.x,475,b.move==='maiden'&&b.changed?59:stage.w*.36,14,'#130c32a0')
- let pose=b.stun>t?3:b.move==='moon'?2:pre?1:b.move?2:0
- let size=stage.w+(!soft&&!pose?3*sin(clock*3):0)
+ const human=shiftSource===null?b.move==='maiden'&&b.changed:shiftSource===4
+ oval(b.x,475,human?59:stage.w*.36,14,'#130c32a0')
+ if(level===2&&!loss)drawFoxShift()
  let look=b.move==='dash'?-sign(b.to-b.from):b.move?-b.side:dir
  if(reaction?.r.kind==='backlash')drawReversalBoss()
  else if(reaction&&b.move!=='crosswind')drawBossReaction(reaction)
+ else if(shiftSource!==null){
+   drawBossSkill(shiftSource,b.shiftToMaiden?'maiden':'rest',b.shiftToMaiden,b.x,473,look)
+ }
  else if(b.move==='maiden'&&b.changed){
-   if(t-b.shiftArt<.1)drawBossSkill(2,'maiden',true,b.x,473,look)
+   if(b.stun>t)drawBossSkill(4,'stun',false,b.x,473,look)
    else maidenArt(t-b.go)
  }
  else if(b.move==='spin'&&!pre)spinArt(t-b.go)
- else drawBossPose(pose,size,airCombo()?sign(b.x-p.x)||-b.side:look)
+ else drawBossPose(airCombo()?sign(b.x-p.x)||-b.side:look)
  if(b.stun>t)label('♥',b.x,185+6*sin(clock*7),37,colors.e)
  }
  drawBossGround()
  if(!roam)drawLoosePet()
- if(level===2&&b.hp&&!loss)drawFoxShift()
  if(pre&&b.move==='moon'){
    const m=moonCentre()
    drawMoon(m.x,m.y,9+(moon.radius-9)*Math.min(1,m.u*1.25),true,b.side)
@@ -4480,8 +4497,8 @@ function draw(){
    if(!soft){
      const speed=Math.hypot(s.vx,s.vy)||1
      for(let j=4;j>0;j--){
-       const r=14-j*2
-       oval(s.x-s.vx/speed*j*10,s.y-s.vy/speed*j*10,r,r*.74,'#b4eaff55')
+       const x=s.x-s.vx/speed*(15+j*8),y=s.y-s.vy/speed*(15+j*8)
+       shard(x,y,4-j*.55,8-j,2)
      }
    }
    snowball(s.x,s.y,16,soft?0:t*8);continue
@@ -4553,7 +4570,7 @@ function draw(){
  label(p.hp+' / 100',340,34,19,'#fff','right')
  healthMeter(27,46,313,14,meter.hp,100,'#ff93b4',meter.internalDamage,meter.flash)
  if(p.internalDamage)label('內傷 '+p.internalDamage,27,75,15,internalDamageTint,'left')
- const bossTitle=reaction?.r.form===4||bossVisualForm()===4?'朧月狐姬':stage.name
+ const bossTitle=(reaction?.r.form??shiftSource??bossVisualForm())===4?'朧月狐姬':stage.name
  label(bossTitle+(b.phase===2?' · 怒':''),473,34,23,'#fff0ea','left')
  label(b.hp+' / '+stage.hp,933,34,19,'#fff','right')
  healthMeter(473,46,460,14,b.hp,stage.hp,b.phase===2?'#ff725e':stage.color)
@@ -4644,8 +4661,9 @@ function drawEntrance(){
  const a=b.scene,x=b.x,d=a-arrivals[level].land
  const pose=(i,X,Y,alpha=1)=>{
    C.save();C.globalAlpha=alpha
-   const anchor=level===2?.885:.914
-   sprite(stage.art,i,2,X,Y+stage.w*(anchor-stage.feet[i]/627),stage.w,1)
+   if(level===1)drawBossSkill(1,i===0?'rest':'blade',i===2,X,Y,1)
+   else if(level===2)drawBossSkill(2,i===0?'rest':'maiden',i===2,X,Y,1)
+   else drawBossSkill(0,i===0?'rest':'dash',i===2,X,Y,1)
    C.restore()
  }
  C.save()
@@ -4742,7 +4760,7 @@ function snowStep(dt){
  }else if(b.move==='bite'){
    b.x=b.from+(b.aim-b.from)*unit(1+a/lakePounce.flight)
    if(a>=0&&!b.fired){
-     b.fired=true;shake=6;snd(215,.19,56);burst(b.x,454,frost)
+     b.fired=true;snd(215,.19,56);burst(b.x,454,frost)
      markBossGround(b.aim-lakePounce.radius,b.aim+lakePounce.radius)
      if(abs(p.x-b.aim)<lakePounce.radius&&p.h<lakePounce.height&&p.inv<=t){
        if(!harm(15))return
@@ -4801,7 +4819,7 @@ function snowball(x,y,r,a){
  }
  C.restore()
 }
-// Original 512px frame baselines, anchored to the front of the torso.
+// Legacy snow-monster poses for the playable character's attacks.
 function lakeSprite(x,y,scale,dir,pose){
  const width=[306,316,321,313,312,310][pose]*scale
  const foot=[435,425,431,472,381,468][pose]
@@ -4838,7 +4856,9 @@ function breach(){
  C.beginPath();C.rect(0,0,960,k<1?392:540);C.clip()
  const h=soft?0:115*4*u*(1-u)
  const land=soft?0:sin(v*PI)*10
- lakeSprite(x+(b.x-x)*u,y+82*u-h+(1-k)*192+land,s,1,u<1?4:v<.63?2:0)
+ C.translate(Math.round(x+(b.x-x)*u),Math.round(y+82*u-h+(1-k)*192+land));C.scale(s,s)
+ if(u<1)drawBossSkillFrame(3,'bite',2,0,0,1,5)
+ else drawBossSkill(3,v<.63?'bite':'rest',v<.63,0,0,1)
  C.restore()
  if(a<1.3){
    C.save();C.globalAlpha=unit((1.3-a)*3)
@@ -4860,23 +4880,19 @@ function drawLakeBoss(reaction){
  if(b.entering)return breach()
  const a=t-b.go,z=unit((t-b.begin)/(b.go-b.begin)),m=b.move
  const dir=m?-b.side:sign(b.x-p.x)||1
- let pose=0
- if(m==='lure')pose=a<0?1:2
  if(m==='roll'){
-   pose=b.fired?0:1
-     if(!b.fired){
+   if(!b.fired){
      const ball=rollingBall(),floor=473-ball.r
      if(a>=0){
        bossRing(ball.x,472,ball.r*.9,8,'#a5f5ff',.72)
-       if(!soft)for(let i=0;i<8;i++){
-         const q=(i*.17+a*3)%1
-         oval(ball.x-b.side*(ball.r+q*89),469-q*(i%4+3)*5,3+q*11,2+q*5,'#bbf7ff65')
+       if(!soft)for(let i=0;i<6;i++){
+         const q=(i*.2+a*3)%1
+         shard(ball.x-b.side*(ball.r+q*73),470-q*(i%3+2)*7,2+q*4,4+q*6,-b.side*3)
        }
      }
      snowball(ball.x,floor,ball.r,soft?0:t*b.side*7)
    }
  }else if(m==='bite'){
-   pose=a< -lakePounce.flight?0:a<-.11?4:2
    if(a>=0&&a<.36){
      const q=a/.36
      bossRing(b.aim,465,24+q*83,6+q*12,'#bffcff',1-q)
@@ -4887,7 +4903,6 @@ function drawLakeBoss(reaction){
      }
    }
  }else if(m==='flurry'){
-   pose=a<0?3:2
    if(a<0)for(let i=0;i<3;i++){
      const x=b.x+b.side*(67+i*30),y=283+i*11+(soft?0:sin(t*7+i)*6)
      const r=5+z*11
@@ -4895,7 +4910,6 @@ function drawLakeBoss(reaction){
      snowball(x,y,r,soft?0:3*t+i)
    }
  }else if(m==='winter'){
-   pose=a<0?3:2
    const x=b.aim
    if(a>=0){
      const q=unit(a/.58)
@@ -4914,15 +4928,20 @@ function drawLakeBoss(reaction){
    }
  }
  oval(b.x,475,89,15,'#0e1949aa')
- if(b.stun>t)pose=5
  const art=bossAttackArt()
  if(reaction?.r.kind==='backlash')drawReversalBoss()
  else if(reaction)drawBossReaction(reaction)
  else if(art){
-   drawBossSkillFrame(3,m,art.frame,b.x,473-art.lift,dir)
+   let phase=art.phase
+   // The airborne drawing follows the real leap. The push alternates planted
+   // paws while the boss moves, then lets go once the ball is on its own.
+   if(m==='bite'&&a>=-lakePounce.flight&&a<0)phase=5
+   if(m==='roll'&&a>=0&&phase<9){
+     phase=b.fired||a>=b.travel?8:6+Math.floor(a/.13)%2
+   }
    if(m==='flurry')bossReleaseAccent(b.x+b.side*46,280,b.side,art.age,'#9ff4ff','#fff')
- }else if(pose===0||b.stun<=t&&bossSkillPairs[3][m]!==undefined)drawBossSkill(3,'rest',false,b.x,473,dir)
- else lakeSprite(b.x,473,1,dir,pose)
+   drawBossSkillFrame(3,m,art.frame,b.x,473-art.lift,dir,phase)
+ }else drawBossSkill(3,b.stun>t?'stun':'rest',false,b.x,473,dir)
  if(b.stun>t)label('♥',b.x,186,36,colors.e)
  if(p.frost>t)for(let i=-2;i<=2;i++)shard(p.x+i*9,473-p.h,6,13+6*cos(i*4),i*2)
 }
