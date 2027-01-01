@@ -1464,14 +1464,79 @@ function blinkPose(age,turn=true){
 }
 // Finish the push-off in the fading imprint, without delaying the dash.
 function blinkImprint(age){return age<flightTime.vanish+.018?3:4}
-function drawBlinkCel(frame,x,feet,dir){
- const skin=run.skin,[sheet,top,base,edges,pivots,offset]=blinkRows[frame]
+// 初櫻 uses one 256-unit model grid for idle, running and blinking.
+// Each pair locates the eye on the moving body, without scaling the head.
+const sakuraRun=[[156,113],[158,119],[161,113],[157,113],[162,119],[163,107]]
+const sakuraBlink=[
+ [138,105],[144,118],[150,117],[170,135],[178,130],[158,137],
+ [141,133],[154,141],[156,113],[140,99],[137,91],[130,95]
+]
+const sakuraSheets=new Map()
+function sakuraPose(blink,frame){
+ const key=(blink?6:0)+frame
+ if(sakuraSheets.has(key))return sakuraSheets.get(key)
+ const sheet=document.createElement('canvas')
+ sheet.width=sheet.height=256
+ const g=sheet.getContext('2d'),[x,y]=(blink?sakuraBlink:sakuraRun)[frame]
+ if(blink){
+   g.save();g.translate(128,234);g.scale(256/209,256/209)
+   paintBlinkBody(g,frame,0);g.restore()
+ }else{
+   g.drawImage(actorImage('run',0),frame%3*256,Math.floor(frame/3)*256,256,256,0,0,256,256)
+ }
+ // Leave the flowing locks and the costume below the jaw on their own cel.
+ g.translate(x,y)
+ g.save()
+ g.globalCompositeOperation='destination-out'
+ g.beginPath()
+ // At the pivot, hair fans out on both sides of the face.
+ const turn=blink&&frame===6
+ g.moveTo(-63,-65);g.lineTo(32,-65)
+ if(turn){
+   g.lineTo(28,-33);g.lineTo(9,-23);g.lineTo(5,-8);g.lineTo(3,10)
+ }else{
+   g.lineTo(32,12);g.lineTo(9,17)
+ }
+ g.lineTo(-7,16);g.lineTo(-18,8);g.lineTo(-39,1)
+ if(blink){
+   g.lineTo(-46,-19)
+   if([0,2,6,8,9,11].includes(frame)){
+     g.lineTo(-57,-15);g.lineTo(-57,-22);g.lineTo(-72,-26)
+   }else g.lineTo(-65,-26)
+ }else{
+   g.lineTo(-43,-18);g.lineTo(-46,-25);g.lineTo(-49,-36)
+ }
+ g.closePath();g.fill()
+ g.restore()
+ g.save()
+ g.beginPath()
+ g.moveTo(-61,-48);g.lineTo(20,-48);g.lineTo(20,18)
+ g.lineTo(-7,18);g.lineTo(-12,16);g.lineTo(-22,10)
+ g.lineTo(-36,9);g.lineTo(-44,1);g.lineTo(-52,-6)
+ g.lineTo(-55,-14);g.closePath();g.clip()
+ // Idle cel 2 has an open eye at (130, 87) and swept-back ribbons.
+ g.drawImage(actorImage('idle',0),2*256,0,256,256,-130,-87,256,256)
+ g.restore()
+ sakuraSheets.set(key,sheet)
+ return sheet
+}
+function drawSakuraPose(blink,frame){
+ const w=actorSize('idle',0)
+ C.imageSmoothingEnabled=false
+ C.drawImage(sakuraPose(blink,frame),-w/2,-w*234/256,w,w)
+}
+function paintBlinkBody(g,frame,skin){
+ const [sheet,top,base,edges,pivots,offset]=blinkRows[frame]
  const sole=base+(offset?.[skin]??0),left=edges[skin],w=edges[skin+1]-left,h=sole-top+4
  const scale=sheet==='ease'?.65:sheet==='launch'?.575:.54
- C.save();C.translate(Math.round(x),Math.round(feet));C.scale(dir,1)
- C.imageSmoothingEnabled=true
- C.drawImage(img['blink-'+sheet],left,top,w,h,
+ g.imageSmoothingEnabled=true
+ g.drawImage(img['blink-'+sheet],left,top,w,h,
    Math.round((left-pivots[skin])*scale),-Math.round((sole-top)*scale),Math.round(w*scale),Math.round(h*scale))
+}
+function drawBlinkCel(frame,x,feet,dir){
+ C.save();C.translate(Math.round(x),Math.round(feet));C.scale(dir,1)
+ if(run.skin===0)drawSakuraPose(true,frame)
+ else paintBlinkBody(C,frame,run.skin)
  C.restore()
 }
 function drawFlight(){
@@ -3699,7 +3764,8 @@ function bracedGuard(frame,x,y,w,facing,load){
 }
 function sprite(name,i,cols,x,y,w,dir){
  C.save();C.translate(Math.round(x),Math.round(y));C.scale(dir,1)
- if(name==='run'&&(run.skin===1||run.skin===4))runArms(i,w)
+ if(name==='run'&&run.skin===0)drawSakuraPose(false,i)
+ else if(name==='run'&&(run.skin===1||run.skin===4))runArms(i,w)
  else C.drawImage(actorImage(name),i%cols*256,Math.floor(i/cols)*256,256,256,-w/2,-w*(name==='boss'?.885:.914),w,w);
  // Keep the gaze from Q's second pose while the arm and hair advance.
  if(!run.skin&&name==='breeze-frames'&&(i===2||i===3)){
